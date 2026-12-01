@@ -2,6 +2,8 @@
 
 ## Unreleased · 2026-12-01
 
+- Paused direct public support voting to protect proposal choices. The public page still serves the catalog and candidate submission form.
+
 - Added a self-hostable Belenios secret approval round, offline member and trustee tools, synthetic fixtures, reviewable election archives and an encrypted-round CI job.
 
 - Added a separate loopback origin for the public fictional trial, with dedicated storage, generic candidates, HTTPS-origin checks and a shared-board-only asset list. Added an integration test for the separation and concurrent duplicate support.

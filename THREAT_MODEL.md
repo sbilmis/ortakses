@@ -56,3 +56,5 @@ The optional browser rehearsal runs the registrar, participant and verifier on t
 ## Encrypted ballot collector
 
 The ballot box can deny service, omit votes, fork the closing archive or correlate IPs with encrypted submissions. The offline voter client checks the separately distributed setup digest. Trustees must agree on one closing archive and minimum before producing any shares. Colluding trustees, a compromised client, credential sharing and revealing aggregate outcomes can defeat secrecy. [Secret-round decision](docs/adr/0009-secret-approval-rounds.md)
+
+The public discussion board accepts candidate text and disables direct support submissions. Cloudflare can still observe visits and candidate text. Old pages or independent clients can still send plaintext to the edge even when the origin rejects it. Changes to the current client cannot protect earlier submissions.

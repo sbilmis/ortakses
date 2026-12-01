@@ -7,6 +7,7 @@ const seededTitles = {
     "proposal-003": "Uzaktan çalışma imkanı sağlansın."
 }
 let turkish = location.hash !== "#en"
+const directSupport = document.body.dataset.directSupport === "on"
 let state, busy = false, message = "", pollSequence = 0
 const messages = {
     accepted: ["Support recorded.", "Desteğiniz kaydedildi."],
@@ -47,6 +48,7 @@ function render() {
         button.dataset.proposal = item.id
         button.disabled = busy
         button.textContent = choose("Support", "Destekle")
+        if (!directSupport) button.remove()
         if (pending) candidates.push(article)
         else { proposals.push(article); ranks.push(item) }
     }
@@ -135,7 +137,7 @@ async function submit(path, scope, payload) {
 }
 for (const section of ["proposal-list", "candidate-list"]) get(section).onclick = event => {
     const proposal = event.target.closest("button[data-proposal]")?.dataset.proposal
-    if (proposal) submit("support", "support/" + proposal, { proposal })
+    if (directSupport && proposal) submit("support", "support/" + proposal, { proposal })
 }
 function toggleForm(open) {
     get("proposal-form").hidden = !open

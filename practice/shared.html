@@ -7,21 +7,39 @@
 <title>OrtakSes · Ortak talep panosu</title>
 <link rel="stylesheet" href="practice.css"><script defer src="shared.js"></script>
 </head>
-<body>
+<body data-direct-support="off">
 <header><div class="bar"><span class="brand">Ortak<span>Ses</span></span><button id="language" lang="en" type="button">English</button></div></header>
 <main>
 <section class="intro">
 <h1 data-en="Shared request board">Ortak talep panosu</h1>
 <p data-en="Everyone sees the same requests and support totals on this trial board.">Bu denemedeki talepler ve destek sayıları herkes için ortaktır.</p>
+<!-- private-support -->
 <p class="note" data-en="The totals are unverified. This trial counts one support per browser profile for each request. Someone using another profile or clearing site data can vote again. Use fictional requests only.">Destek sayıları doğrulanmamıştır. Bu denemede her tarayıcı profilinden bir talebe bir kez destek verilebilir. Başka profil açan veya site verilerini silen biri yeniden oy verebilir. Yalnızca kurgusal talepler kullanın.</p>
+<!-- /private-support -->
+<!-- public-board -->
+<p class="note" data-en="You can read requests and submit fictional candidates. Earlier support totals are unverified. Voting is paused until a secret round opens.">Talepleri okuyabilir ve kurgusal aday talepler ekleyebilirsiniz. Önceki destek sayıları doğrulanmamıştır. Gizli oylama açılana kadar oy alımı kapalıdır.</p>
+<!-- /public-board -->
 <aside class="secret-round-note" aria-labelledby="secret-round-title">
 <h2 id="secret-round-title" data-en="Secret voting">Gizli oylama</h2>
+<!-- private-support -->
 <p data-en="On this board, selecting Support tells the server which request you chose. Institutions can also run a separate secret ballot. You mark your choices on your own device and send one encrypted ballot. The server counts one ballot per registered credential. After voting closes, independent trustees work together to release totals for each proposal.">Bu panoda Destekle düğmesine bastığınızda sunucu hangi talebi seçtiğinizi görür. Kurumlar ayrıca gizli oylama açabilir. Bu yöntemde tercihlerinizi kendi cihazınızda işaretler ve tek bir şifreli pusula gönderirsiniz. Sunucu her kayıtlı üyelik anahtarı için bir pusula sayar. Oylama kapanınca bağımsız oy sayım görevlileri birlikte çalışarak her önerinin toplam desteğini açıklar.</p>
+<!-- /private-support -->
+<!-- public-board -->
+<p data-en="In a secret round, you mark all your choices offline and send one encrypted ballot. The voting host receives the ciphertext. Independent trustees jointly release the totals after voting closes.">Gizli oylamada tüm tercihlerinizi çevrimdışı işaretler ve tek bir şifreli pusula gönderirsiniz. Sunucuya pusulanın şifreli hali ulaşır. Oylama kapanınca bağımsız sayım görevlileri toplamları birlikte açıklar.</p>
+<!-- /public-board -->
 <a href="https://github.com/sbilmis/ortakses/tree/main/secret-ballot#readme" rel="noreferrer" data-en="Set up and test a secret ballot (English guide)">Gizli oylama kurulum ve deneme kılavuzu (İngilizce)</a>
 </aside>
 <details><summary data-en="What does this trial record?">Bu denemede hangi bilgiler saklanıyor?</summary>
+<!-- private-support -->
 <p data-en="The board asks for no name or institutional account. It stores request text and a random code for each support so a retry can be recognized and everyone can see the same totals. Someone reading your text may recognize you. Network and hosting operators can observe visits.">Pano adınızı veya kurum hesabınızı sormaz. Talep metnini ve her destek için rastgele bir kodu saklar. Böylece tekrarlanan destek ayırt edilir ve herkes aynı toplamı görür. Yazdığınız ayrıntılar kimliğinizi belli edebilir. Ağ ve barındırma hizmetlerini yönetenler ziyaretinizi görebilir.</p>
-<p data-en="On the public trial served through Cloudflare, Cloudflare can see your IP address, the text you submit and which request you support.">Cloudflare üzerinden sunulan herkese açık denemede Cloudflare IP adresinizi, gönderdiğiniz metni ve hangi talebi desteklediğinizi görebilir.</p></details>
+<!-- /private-support -->
+<!-- public-board -->
+<p data-en="Candidate text is public. A random submission code limits repeat candidate submissions from the same browser. Details in your text can identify you.">Aday talep metni herkese açıktır. Rastgele bir gönderim kodu aynı tarayıcıdan tekrarlanan aday talep gönderimlerini sınırlar. Yazdığınız ayrıntılar kimliğinizi belli edebilir.</p>
+<!-- /public-board -->
+<!-- public-board -->
+<p data-en="Cloudflare can see your IP address and the text of requests you submit. This page sends no voting choices. In earlier versions, pressing Support sent the selected proposal to the server.">Cloudflare IP adresinizi ve gönderdiğiniz talep metnini görebilir. Bu sayfa oy tercihi göndermez. Önceki sürümde Destekle düğmesi seçilen talebi sunucuya iletiyordu.</p>
+<!-- /public-board -->
+</details>
 <details><summary data-en="How would anonymous voting work for union members?">Sendika üyeleri nasıl anonim oy verebilir?</summary>
 <p data-en="In the proposed union version, everyone could read the same board. Before voting, members would verify eligibility once through a separate service, using an institutional login or an individual union-issued pass. Both routes would use the same membership register so a member could only enroll once.">Önerilen sendika sürümünde panoyu herkes okuyabilir. Oy vermek isteyen üye, ayrı bir hizmette kurum hesabıyla veya sendikanın kendisine verdiği tek kullanımlık kodla üyeliğini bir kez doğrular. Her iki yöntem de aynı üyelik listesini kullanır, böylece aynı kişi iki kez kayıt olamaz.</p>
 <p data-en="The member’s device would then send the board an anonymous proof. The board would record a different one-use identifier for each request and publish totals. The registrar would keep an enrollment record, and the institution or hosting provider could log visits. Membership verification is still under development.">Ardından üyenin cihazı panoya anonim bir kanıt gönderir. Pano her talep için ayrı bir tek kullanımlık oy işareti kaydeder ve toplamları yayımlar. Üyeliği doğrulayan hizmet üyeye oy hakkı verildiği bilgisini saklar. Kurum veya barındırma sağlayıcısı ziyaretleri kaydedebilir. Üyelik doğrulaması henüz geliştirme aşamasındadır.</p></details>
@@ -32,7 +50,12 @@
 <section aria-labelledby="candidates">
 <div class="section-head"><h2 id="candidates" data-en="Candidates">Aday talepler</h2>
 <button type="button" id="open-proposal" aria-expanded="false" aria-controls="proposal-form" disabled data-en="Add a candidate">Aday talep ekle</button></div>
+<!-- private-support -->
 <p class="note" data-en="A candidate becomes a proposal at 11 supporters. Candidates that fall short expire after one month.">Bir aday talep 11 destek aldığında Öneriler bölümüne taşınır. Bir ay içinde yeterli destek almayan talepler kaldırılır.</p>
+<!-- /private-support -->
+<!-- public-board -->
+<p class="note" data-en="During the pause, candidates receive no new support. Their existing expiry dates still apply.">Oy alımı kapalıyken aday talepler yeni destek alamaz. Mevcut son tarihler geçerlidir.</p>
+<!-- /public-board -->
 <form id="proposal-form" hidden>
 <p class="note" data-en="Each browser profile can submit one candidate. Use a fictional example and leave out names or identifying details.">Her tarayıcı profili bir aday talep ekleyebilir. Yalnızca kurgusal örnekler kullanın. Ad veya tanınmanızı sağlayacak ayrıntılar yazmayın.</p>
 <label for="proposal-title" data-en="Title">Başlık</label>

@@ -32,6 +32,12 @@ if (!publicTrial) Object.assign(files, rehearsalFiles)
 for (const [name, type] of Object.entries(files)) {
     data.set("/" + name, { type, bytes: await readFile(new URL(name, directory)) })
 }
+const html = data.get("/shared.html")
+const hiddenSection = publicTrial ? "private-support" : "public-board"
+const modeBlock = new RegExp("<!-- " + hiddenSection + " -->[\\s\\S]*?<!-- /" + hiddenSection + " -->", "g")
+html.bytes = Buffer.from(html.bytes.toString("utf8").replace(modeBlock, "").replace(
+    'data-direct-support="off"', publicTrial ? 'data-direct-support="off"' : 'data-direct-support="on"'
+))
 // Optional private preview fixture mounted by the operator outside source control.
 let examples = await readFile(new URL("candidates.json", directory))
 if (!publicTrial) {
@@ -65,6 +71,7 @@ async function handleBoard(request, response) {
     if (request.method !== "POST" || !["/api/support", "/api/candidates"].includes(request.url)) {
         return json(response, 405, { result: "invalid" })
     }
+    if (publicTrial && request.url === "/api/support") return json(response, 410, { result: "voting-closed" })
     const host = request.headers.host
     const origins = publicTrial ? ["https://" + publicHost] : ["https://" + host, "http://" + host]
     if (!origins.includes(request.headers.origin)) return json(response, 403, { result: "invalid" })

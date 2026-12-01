@@ -55,6 +55,9 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
     assert.equal((await visit("/", { Host: "wrong.example.org" })).status, 421)
     const home = await visit("/")
     assert.match(home.body, /<html lang="tr">/)
+    assert.match(home.body, /data-direct-support="off"/)
+    assert.doesNotMatch(home.body, /selecting Support tells the server/)
+    assert.match(home.body, /This page sends no voting choices/)
     assert.match(home.headers["x-robots-tag"], /noindex/)
     for (const path of ["/practice.html", "/round.js", "/candidates.json", "/private-candidates.json", "/board.sqlite"]) {
         assert.equal((await visit(path)).status, 404, path)
@@ -65,9 +68,10 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
     assert.ok(catalog.every(item => item.count === 0))
     const vote = { boardId, proposal: "proposal-003", ticket: randomBytes(32).toString("hex") }
     const headers = { "Content-Type": "application/json", Origin: "http://" + hostname }
-    assert.equal((await visit("/api/support", headers, vote)).status, 403)
+    assert.equal((await visit("/api/support", headers, vote)).status, 410)
     headers.Origin = "https://" + hostname
     const votes = await Promise.all([visit("/api/support", headers, vote), visit("/api/support", headers, vote)])
-    assert.deepEqual(votes.map(response => JSON.parse(response.body).result).sort(), ["accepted", "duplicate"])
+    assert.deepEqual(votes.map(response => response.status), [410, 410])
+    assert.ok(JSON.parse((await visit("/api/board")).body).catalog.every(item => item.count === 0))
     assert.equal(await readFile(privateDb, "utf8"), "private database must never be opened")
 })
