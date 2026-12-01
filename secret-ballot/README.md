@@ -68,7 +68,7 @@ Refresh the page. The totals are **2, 1, 1**. Download the final archive for ind
 mkdir "$work/audit"
 curl -fsS http://localhost:8091/round.bel -o "$work/audit/round.bel"
 offline belenios-tool election verify --dir /work/audit
-docker compose stop secret-ballot
+docker compose --profile secret-ballot stop secret-ballot
 ```
 
 ## Prepare an independent installation
