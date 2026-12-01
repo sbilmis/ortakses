@@ -67,3 +67,5 @@ For a shared board, provision one installation per institution with independentl
 ## Secret approval rounds
 
 An optional Compose service collects signed Belenios ciphertexts. It uses a frozen election and a dedicated volume, a separate enrollment process and offline trustees. [Secret round decision](docs/adr/0009-secret-approval-rounds.md)
+
+In the single-host fictional rehearsal the operator runs the offline key and voter tools on the collector host. The collector imports the public archive and persists an explicit host-held-key disclosure with the round. [Deployment decision](docs/adr/0011-host-held-fictional-keys.md)

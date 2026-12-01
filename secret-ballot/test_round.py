@@ -105,6 +105,16 @@ class SecretRound(unittest.TestCase):
         self.assertEqual(http("/round.bel")[0], "404 Not Found")
         self.assertNotEqual(http("/api/ballot", b'{}')[0], "200 OK")
 
+    def test_host_held_demo_keys_disclosed_on_round(self):
+        self.assertNotIn("hostHeldDemoKeys", json.loads(http("/api/round")[1]))
+        single_host = self.path / "single-host"
+        single_host.mkdir()
+        os.environ["ORTAKSES_ROUND_DIR"] = str(single_host)
+        r.initialize(self.setup, 3, host_held_demo_keys=True)
+        self.assertIs(json.loads(http("/api/round")[1])["hostHeldDemoKeys"], True)
+        self.assertIn(b"administrator can read individual ballots", http("/")[1])
+        self.assertEqual(http("/round.bel")[1], self.setup.read_bytes())
+
     def test_small_round_stays_closed(self):
         raw = self.ballot("single", "2", self.private[0])
         self.assertEqual(r.cast(raw), "accepted")

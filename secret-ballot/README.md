@@ -4,6 +4,17 @@ A round presents one fixed list of proposals. Each member may support any number
 
 The interface opens in Turkish. Select English or use `/#en`. The web form accepts an **encrypted ballot file**. Keep the credential, plaintext selections and trustee keys on their respective devices. A voter can also submit the ciphertext with curl.
 
+## Run the entire fictional trial on the voting host
+
+On a host running the named Podman collector and the HTTPS board gateway described below, the operator can simulate the organizer, both trustees and three fictional voters on one machine. The host administrator can decrypt individual ballots or use any of the three credentials. The booth discloses this in Turkish and English throughout the round.
+
+```sh
+sh secret-ballot/host-trial.sh open
+sh secret-ballot/host-trial.sh vote 1
+```
+
+Run `open` once. The command creates private files in `${XDG_DATA_HOME:-$HOME/.local/share}/ortakses/host-held-demo/demo` outside the web service and streams the public archive to the collector. The keys must remain available through tallying. The `vote` command prompts for proposal numbers and sends one encrypted ballot. Running it again as voter 1 returns `already-counted` after the first acceptance. Use `ballot 1` instead to prepare a file for upload through the booth. The trustee and voter key files stay outside the public asset tree. Only fictional selections belong in this trial.
+
 ## Open the hosted fictional trial from the organizer's Mac
 
 Use a separate trusted Mac with a running local Docker engine, a reviewed checkout of this repository, and SSH access to the trial host. The helper simulates three voters and both trustees on the organizer's Mac. Anyone with that Mac's keys can decrypt ballots. Use independently controlled trustees and voter-generated credentials for an institutional election.
@@ -36,7 +47,7 @@ offline() {
     -v "$work:/work" -w /work ortakses-secret-ballot:local "$@"
 }
 offline python3 /app/example.py /work/demo
-docker compose run --rm -T secret-ballot python3 round.py init /dev/stdin --minimum 3 < "$work/demo/setup.bel"
+docker compose run --rm -T secret-ballot python3 round.py init /dev/stdin --minimum 3 --host-held-demo-keys < "$work/demo/setup.bel"
 docker compose up --no-build -d secret-ballot
 ```
 

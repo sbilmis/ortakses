@@ -2,6 +2,8 @@
 
 ## Unreleased · 2026-12-01
 
+- Added a single-host fictional voting trial with a bilingual disclosure of host-held keys and a local command to prepare or cast a test ballot.
+
 - Connected the public board to an optional same-origin encrypted booth and added an off-host organizer workflow for the three-voter fictional round.
 
 - Paused direct public support voting to protect proposal choices. The public page still serves the catalog and candidate submission form.

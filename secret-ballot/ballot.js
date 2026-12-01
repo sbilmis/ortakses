@@ -3,7 +3,7 @@ const labels = [...document.querySelectorAll("[data-en]")].map(el => [el, el.tex
 const words = {
     setup: ["Henüz açık tur yok. Düzenleyicinin kurgusal seçmen anahtarlarını ve tur dosyasını hazırlaması bekleniyor.", "No round is open yet. The organizer is preparing the fictional voter credentials and public election setup."],
     open: ["Oylama açık. Her geçerli üyelik anahtarından ilk pusula sayılır.", "Voting is open. The first valid ballot for each credential counts."],
-    closed: ["Oylama kapandı. Sonuç için bağımsız görevlilerin doğrulaması bekleniyor.", "Voting has closed. The independent trustees must provide their shares for the tally."],
+    closed: ["Oylama kapandı. Sonuç için sayım görevlilerinin doğrulaması bekleniyor.", "Voting has closed. The trustees must provide their shares for the tally."],
     published: ["Oylama kapandı. Toplam destek sayıları yayımlandı.", "Voting has closed. The aggregate support totals are published."],
     suppressed: ["Oylama kapandı. Katılım eşiğine ulaşılmadığı için sonuç yayımlanmayacak.", "Voting has closed. Participation was below the publication threshold."],
     accepted: ["Şifreli pusula kabul edildi.", "Your encrypted ballot was accepted."],
@@ -21,6 +21,7 @@ function render() {
     get("language").textContent = en ? "Türkçe" : "English"
     get("language").lang = en ? "tr" : "en"
     get("message").textContent = message ? words[message][index] : ""
+    if (round) get("host-keys").hidden = round.hostHeldDemoKeys !== true
     get("submission").hidden = round?.phase !== "open"
     if (!round) return
     get("phase").textContent = words[round.phase][index]

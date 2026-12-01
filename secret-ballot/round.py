@@ -158,9 +158,11 @@ def database():
             yield db
 
 
-def initialize(setup, minimum):
+def initialize(setup, minimum, *, host_held_demo_keys=False):
     archive = setup.read_bytes()
     info, voters = inspect_setup(archive)
+    if host_held_demo_keys:
+        info["hostHeldDemoKeys"] = True
     if not 2 <= minimum <= voters:
         raise Refused("Minimum publication size must be between two and the roster size.")
     with database() as db:
@@ -334,6 +336,7 @@ def cli():
     p = commands.add_parser("init")
     p.add_argument("setup", type=Path)
     p.add_argument("--minimum", type=int, required=True)
+    p.add_argument("--host-held-demo-keys", action="store_true", help="Disclose that the host holds the fictional voter and trustee keys")
     p = commands.add_parser("encrypt")
     p.add_argument("setup", type=Path)
     p.add_argument("fingerprint")
@@ -359,7 +362,7 @@ def cli():
     elif args.cmd == "prepare":
         print(prepare(args.uuid, args.template, args.public_credentials, args.public_keys, args.output))
     elif args.cmd == "init":
-        initialize(args.setup, args.minimum)
+        initialize(args.setup, args.minimum, host_held_demo_keys=args.host_held_demo_keys)
     elif args.cmd == "encrypt":
         encrypt(args.setup, args.fingerprint, args.credential, None, args.output)
     elif args.cmd == "close":

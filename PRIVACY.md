@@ -42,3 +42,5 @@ Before admitting employees, determine jurisdiction, lawful basis, controller and
 Expired or moderated candidates lose their active text and support rows. The removal ID can confirm a known draft, and historical copies can retain text. Candidate promotion itself can disclose a decisive vote. Batch the status, chart and counts together for any shared board. [Candidate retention decision](docs/adr/0006-candidate-review.md)
 
 Secret ballot mode retains a round-scoped public credential and ciphertext per accepted ballot. It has no per-proposal voting request, plaintext selection, member secret or trustee key in its database. Participation can remain observable. [Trust assumptions and independent roles](secret-ballot/README.md)
+
+The optional single-host trial stores both decryption keys and three fictional voter credentials in a private host directory outside the collector. A host administrator or a backup containing those keys can recover individual choices. Participants see this disclosure before submission.
