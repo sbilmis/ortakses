@@ -1,0 +1,39 @@
+services:
+  practice:
+    build: .
+    ports:
+      - "127.0.0.1:${PRACTICE_PORT:-8080}:8080"
+    environment:
+      PRACTICE_PUBLIC_HOST: "${PRACTICE_PUBLIC_HOST:-}"
+      PRACTICE_LOOPBACK_PORT: "${PRACTICE_PORT:-8080}"
+    volumes:
+      - board-data:/var/lib/ortakses
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: none
+
+  secret-ballot:
+    profiles: ["secret-ballot"]
+    image: ortakses-secret-ballot:local
+    build: ./secret-ballot
+    ports:
+      - "127.0.0.1:${BALLOT_PORT:-8091}:8080"
+    environment:
+      ORTAKSES_BALLOT_ORIGIN: "${BALLOT_ORIGIN:-http://localhost:8091}"
+    volumes:
+      - secret-round:/round
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: none
+
+volumes:
+  board-data:
+  secret-round:

@@ -1,0 +1,163 @@
+const get = id => document.getElementById(id)
+const choose = (en, tr) => turkish ? tr : en
+const translated = [...document.querySelectorAll("[data-en]")].map(el => [el, el.textContent])
+const seededTitles = {
+    "proposal-001": "Ortak bir bakım takvimi yayımlansın.",
+    "proposal-002": "Sessiz bir çalışma alanı sağlansın.",
+    "proposal-003": "Uzaktan çalışma imkanı sağlansın."
+}
+let turkish = location.hash !== "#en"
+let state, busy = false, message = "", pollSequence = 0
+const messages = {
+    accepted: ["Support recorded.", "Desteğiniz kaydedildi."],
+    duplicate: ["This browser has already supported this proposal.", "Bu tarayıcıdan bu talebe daha önce destek verildi."],
+    created: ["Your candidate is now on the shared board.", "Aday talebiniz ortak panoya eklendi."],
+    exists: ["This request is already on the board.", "Bu talep zaten panoda."],
+    closed: ["This candidate has already been removed.", "Bu aday talep daha önce kaldırıldı."],
+    limit: ["This browser has already submitted a candidate.", "Bu tarayıcıdan daha önce bir aday talep gönderildi."],
+    invalid: ["The board could not accept this request. Refresh and check the item.", "Bu istek kabul edilemedi. Panoyu yenileyip talebi kontrol edin."],
+    storage: ["Allow this site to store a voting key in your browser, then try again.", "Oy anahtarının kaydedilmesi için tarayıcıda site depolamasına izin verip tekrar deneyin."],
+    unavailable: ["Could not load the latest board. Try again.", "Panonun güncel durumu yüklenemedi. Tekrar deneyin."],
+    uncertain: ["Could not confirm your submission. Retrying from this browser is safe.", "Gönderiminiz doğrulanamadı. Aynı tarayıcıdan tekrar deneyebilirsiniz."]
+}
+function titleOf(item) { return (turkish && (item.titleTr || seededTitles[item.id])) || item.title }
+function render() {
+    document.documentElement.lang = turkish ? "tr" : "en"
+    document.title = choose("OrtakSes · Shared trial board", "OrtakSes · Ortak talep panosu")
+    for (const [el, tr] of translated) el.textContent = choose(el.dataset.en, tr)
+    get("language").textContent = choose("Türkçe", "English")
+    get("language").lang = choose("tr", "en")
+    get("status").textContent = message ? choose(...messages[message]) : ""
+    get("retry").hidden = !["unavailable", "uncertain", "invalid"].includes(message)
+    get("open-proposal").disabled = !state || busy
+    get("publish").disabled = !state || busy
+    if (!state) return
+    const focused = document.activeElement?.dataset.proposal
+    const proposals = [], candidates = [], ranks = []
+    for (const item of state.catalog) {
+        const pending = item.stage === "candidate"
+        const article = get("card").content.firstElementChild.cloneNode(true)
+        article.querySelector("h3").textContent = titleOf(item)
+        article.querySelector(".category").textContent = [...get("proposal-category").options].find(option => option.value === item.category)?.textContent || ""
+        article.querySelector(".reason").textContent = item.description
+        article.querySelector(".count b").textContent = item.count
+        article.querySelector(".unit").textContent = pending ? choose("of 11 supporters", "/ 11 destek") : choose("recorded support", "kayıtlı destek")
+        if (pending) article.querySelector(".deadline").textContent = choose("Last day to support · ", "Son destek günü · ") + item.expiresOn + " (UTC)"
+        const button = article.querySelector("button")
+        button.dataset.proposal = item.id
+        button.disabled = busy
+        button.textContent = choose("Support", "Destekle")
+        if (pending) candidates.push(article)
+        else { proposals.push(article); ranks.push(item) }
+    }
+    get("proposal-list").replaceChildren(...proposals)
+    get("candidate-list").replaceChildren(...candidates)
+    get("no-candidates").hidden = candidates.length > 0
+    ranks.sort((a, b) => b.count - a.count)
+    get("chart-bars").replaceChildren(...ranks.map(item => {
+        const row = document.createElement("li"), label = document.createElement("span")
+        const count = document.createElement("strong"), bar = document.createElement("meter")
+        label.textContent = titleOf(item)
+        count.textContent = item.count
+        bar.max = Math.max(1, ranks[0].count)
+        bar.value = item.count
+        bar.setAttribute("aria-hidden", "true")
+        row.append(label, count, bar)
+        return row
+    }))
+    get("support-chart").hidden = !ranks.some(item => item.count)
+    if (focused && !busy) document.querySelector('button[data-proposal="' + CSS.escape(focused) + '"]')?.focus({ preventScroll: true })
+}
+
+// IndexedDB serializes these read/write transactions across tabs. Commit the
+// independent random key before sending it, so a lost reply can be retried.
+let keyDatabase
+function votingKey(scope) {
+    keyDatabase ??= new Promise((resolve, reject) => {
+        const open = indexedDB.open("ortakses-shared-trial", 1)
+        open.onupgradeneeded = () => open.result.createObjectStore("keys")
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => resolve(open.result)
+    }).catch(error => { keyDatabase = undefined; throw error })
+    return keyDatabase.then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction("keys", "readwrite")
+        const store = tx.objectStore("keys"), existing = store.get(scope)
+        let value
+        existing.onsuccess = () => {
+            value = existing.result
+            if (!value) {
+                value = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, "0")).join("")
+                store.add(value, scope)
+            }
+        }
+        tx.oncomplete = () => resolve(value)
+        tx.onabort = () => reject(tx.error)
+    }))
+}
+const network = { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error" }
+async function refresh() {
+    if (busy || (state && document.hidden)) return
+    const sequence = ++pollSequence
+    try {
+        const response = await fetch("api/board", network)
+        if (!response.ok) throw new Error()
+        const data = await response.json()
+        if (sequence !== pollSequence) return
+        if (JSON.stringify(state) === JSON.stringify(data) && message !== "unavailable") return
+        state = data
+        if (message === "unavailable") message = ""
+    } catch {
+        if (sequence !== pollSequence) return
+        message = "unavailable"
+    }
+    render()
+}
+async function submit(path, scope, payload) {
+    if (!state || busy) return
+    ++pollSequence
+    busy = true
+    render()
+    let ticket
+    try {
+        ticket = await votingKey([state.boardId, scope])
+        const response = await fetch("api/" + path, { ...network, method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...payload, boardId: state.boardId, ticket }) })
+        const data = await response.json()
+        if (!response.ok && data.result !== "invalid") throw new Error()
+        message = Object.hasOwn(messages, data.result) ? data.result : "uncertain"
+        if (data.catalog) state = { boardId: data.boardId, catalog: data.catalog }
+        if (message === "created") {
+            get("proposal-form").reset()
+            toggleForm(false)
+        }
+    } catch { message = ticket ? "uncertain" : "storage" }
+    finally { busy = false; render() }
+}
+for (const section of ["proposal-list", "candidate-list"]) get(section).onclick = event => {
+    const proposal = event.target.closest("button[data-proposal]")?.dataset.proposal
+    if (proposal) submit("support", "support/" + proposal, { proposal })
+}
+function toggleForm(open) {
+    get("proposal-form").hidden = !open
+    get("open-proposal").setAttribute("aria-expanded", String(open))
+    if (open) get("proposal-title").focus()
+}
+get("open-proposal").onclick = () => toggleForm(get("proposal-form").hidden)
+get("cancel-proposal").onclick = () => { toggleForm(false); get("open-proposal").focus() }
+get("proposal-form").onsubmit = event => {
+    event.preventDefault()
+    submit("candidates", "publish", { draft: { title: get("proposal-title").value.trim().normalize("NFC"),
+        description: get("proposal-description").value.trim().normalize("NFC"), category: get("proposal-category").value } })
+}
+get("language").onclick = () => { location.hash = turkish ? "en" : "tr" }
+window.addEventListener("hashchange", () => {
+    turkish = location.hash !== "#en"
+    render()
+})
+get("retry").onclick = refresh
+document.addEventListener("visibilitychange", refresh)
+window.addEventListener("pageshow", event => { if (event.persisted) refresh() })
+window.addEventListener("focus", refresh)
+setInterval(refresh, 15000)
+render()
+refresh()

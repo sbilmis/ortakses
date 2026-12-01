@@ -1,0 +1,7 @@
+# ADR 0009 · Encrypted approval rounds
+
+Accepted for synthetic self-hosted testing. A one-click support request reveals its proposal to the web operator. Some installations need to hide the individual choice even when participation itself is observable. Give each voting round one immutable approval question with equal-weight credentials and a common submission endpoint.
+
+Use Belenios 3.4.0 for credential generation, encryption, eligibility and proof verification, encrypted aggregation, trustee shares and election archive verification. Use one independent key per trustee and require all shares. The collector uses an atomic SQLite uniqueness constraint per credential and rechecks closure under the write lock. The first valid ballot counts. A different election uses fresh keys and a fresh database. The browser uploads an already encrypted file. Members obtain their offline client and setup fingerprint independently.
+
+A registrar binds one public credential to each eligible person outside the collector. Protecting this register against duplicate enrollment, and authenticating trustees and closing archives, remains an institutional responsibility. The configured publication minimum must be agreed and enforced independently by trustees. The synthetic demo uses three ballots to make outcomes easy to check. A production threshold, inclusion monitoring and governance process require review. The existing plaintext browser-profile trial remains a separate demonstration. [Operation and tests](../../secret-ballot/README.md)

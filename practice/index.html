@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; worker-src 'self' blob:; img-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>OrtakSes · Practice round</title>
+<link rel="stylesheet" href="practice.css">
+<script defer src="controls.js"></script>
+</head>
+<body>
+<header><div class="bar"><span class="brand">Ortak<span>Ses</span></span><button id="language" lang="tr" type="button">Türkçe</button></div></header>
+<main>
+<section class="intro">
+<h1 data-tr="Deneme oylaması">Practice round</h1>
+<p data-tr="Kendi önerinizi ekleyin veya mevcut bir öneriyi destekleyin.">Add a proposal of your own or support an existing one.</p>
+<p class="note" data-tr="Sekmeniz 12 örnek üye oluşturur. Oylar bu cihazda işlenir. Sayfayı yenilemek yeni bir deneme başlatır.">Your tab creates 12 synthetic members. Votes are processed on this device. Reloading starts a fresh round.</p>
+<button type="button" class="primary" id="start" disabled data-tr="Denemeyi başlat">Start practice</button>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+</section>
+<section aria-labelledby="proposals"><h2 id="proposals" data-tr="Öneriler">Proposals</h2>
+<div id="proposal-list">
+<article><div><h3 data-tr="Ortak bir bakım takvimi yayımlansın.">Publish a shared maintenance calendar.</h3><span class="count"><b id="count-1">0</b> <span data-tr="kayıtlı destek">recorded support</span></span></div><button disabled type="button" data-proposal="proposal-001" data-tr="Destekle">Support</button></article>
+<article><div><h3 data-tr="Sessiz bir çalışma alanı sağlansın.">Provide a quiet workspace.</h3><span class="count"><b id="count-2">0</b> <span data-tr="kayıtlı destek">recorded support</span></span></div><button disabled type="button" data-proposal="proposal-002" data-tr="Destekle">Support</button></article>
+<article><div><h3 data-tr="Uzaktan çalışma imkanı sağlansın.">Offer a remote work option.</h3><span class="count"><b id="count-3">0</b> <span data-tr="kayıtlı destek">recorded support</span></span></div><button disabled type="button" data-proposal="proposal-003" data-tr="Destekle">Support</button></article>
+</div></section>
+<section aria-labelledby="candidates">
+<div class="section-head"><h2 id="candidates" tabindex="-1" data-tr="Aday talepler">Candidates</h2>
+<button type="button" id="open-proposal" aria-expanded="false" aria-controls="proposal-form" disabled data-tr="Aday talep ekle">Add a candidate</button></div>
+<p class="note" data-tr="Bir aday talep 11 farklı üyeden destek aldığında Öneriler bölümüne taşınır. Bir ay içinde yeterli destek almayan talepler kaldırılır.">A candidate becomes a proposal when 11 different members support it. Candidates that fall short expire after one month.</p>
+<form id="proposal-form" hidden>
+<p class="note" data-tr="Bu turda her üye bir aday talep ekleyebilir. Yalnızca kurgusal örnekler kullanın; ad veya tanınmanızı sağlayacak ayrıntılar yazmayın.">Each member can add one proposal this round. Use a fictional example and leave out names or identifying details.</p>
+<label for="proposal-title" data-tr="Başlık">Title</label>
+<input id="proposal-title" type="text" required maxlength="100" autocomplete="off">
+<label for="proposal-category" data-tr="Kategori">Category</label>
+<select id="proposal-category">
+<option value="other" data-tr="Diğer">Other</option>
+<option value="working-conditions" data-tr="Çalışma koşulları">Working conditions</option>
+<option value="flexible-work" data-tr="Uzaktan ve esnek çalışma">Remote and flexible working</option>
+<option value="transparency" data-tr="Kurumsal şeffaflık">Institutional transparency</option>
+<option value="development" data-tr="Mesleki gelişim">Professional development</option>
+<option value="resources" data-tr="Altyapı ve kaynaklar">Infrastructure and resources</option>
+<option value="administration" data-tr="İdari süreçler">Administrative processes</option>
+<option value="welfare" data-tr="Çalışan refahı">Employee welfare</option>
+</select>
+<label for="proposal-description" data-tr="Gerekçe (isteğe bağlı)">Reason (optional)</label>
+<textarea id="proposal-description" rows="3" maxlength="600" autocomplete="off"></textarea>
+<div class="form-actions"><button id="publish" type="submit" data-tr="Anonim olarak ekle">Add anonymously</button>
+<button id="cancel-proposal" type="button" class="text-btn" data-tr="Vazgeç">Cancel</button></div>
+</form>
+<template id="member-card"><article>
+<div><p class="note category"></p><h3 tabindex="-1" dir="auto"></h3><p class="reason" dir="auto"></p>
+<span class="count"><b>0</b> <span class="unit"></span></span><p class="note deadline"></p></div>
+<div class="actions"><button type="button" data-action="support" disabled></button>
+<details class="simulation"><summary></summary><button type="button" data-action="simulate"></button>
+<button type="button" data-action="advance"></button></details></div>
+</article></template>
+<p id="no-candidates" hidden class="muted" data-tr="Henüz aday talep yok.">No candidates yet.</p>
+<div id="candidate-list"></div>
+<details><summary data-tr="Bir aday talebi kim kaldırabilir?">Who can remove a candidate?</summary>
+<p class="note" data-tr="Yetkili moderatörler spam, anlaşılmaz içerik veya kimliği açığa çıkaran bilgiler nedeniyle talebi erken kaldırabilir. Karar kaydında gerekçe ve gün yer alır. Yeterli destek almayan talepler süre dolunca otomatik olarak kaldırılır.">A designated moderator can remove spam, unintelligible text, or content that identifies someone. The decision record gives the reason and day. Candidates with too little support expire automatically.</p></details>
+</section>
+<section class="support-chart" id="support-chart" aria-labelledby="chart-title" hidden>
+<h2 id="chart-title" data-tr="Önerilere verilen destek">Support by proposal</h2>
+<p class="note" data-tr="Bu deneme turunda her öneriyi destekleyen üye sayısı.">Members who supported each proposal in this practice round.</p>
+<ul id="chart-bars"></ul>
+<div class="chart-scale" aria-hidden="true"><span>0</span><span id="chart-maximum"></span></div>
+<p id="chart-tie" class="note" data-tr="En çok destek alan öneriler eşit." hidden>The leading proposals have equal support.</p>
+</section>
+<section aria-labelledby="checks"><div class="section-head"><h2 id="checks" data-tr="Test sonuçları">Test results</h2><button disabled type="button" class="text-btn" id="outsider" aria-describedby="outsider-help" data-tr="Üye olmayan birinin oyunu dene">Test a non-member vote</button></div>
+<p class="note" id="outsider-help" data-tr="Bu denemede gruba kayıtlı olmayan kurgusal bir kişi bakım takvimini desteklemeye çalışır. Oy reddedilir ve destek sayısı aynı kalır.">A fictional voter outside this group tries to support the maintenance calendar. Their vote should be rejected and the count should stay the same.</p>
+<p class="muted" id="empty" data-tr="Her denemeden sonra doğrulayıcının kararı burada görünür.">The verifier’s decision appears here after each attempt.</p>
+<ol id="results" aria-live="polite"></ol>
+<details hidden id="identifiers"><summary data-tr="Öneriye özgü oy kodlarını karşılaştır">Compare proposal-specific vote identifiers</summary>
+<p class="note" data-tr="Aynı üye ve öneride kod aynı kalır. Başka bir öneride farklı olur.">The same member and proposal produce the same identifier. A different proposal produces a different one.</p>
+<dl id="codes"></dl></details>
+</section>
+<noscript>Enable JavaScript to generate and verify the practice proofs locally.</noscript>
+</main></body></html>

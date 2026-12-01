@@ -1,0 +1,68 @@
+:root{color-scheme:light;--paper:#faf9f4;--ink:#172e28;--green:#245b49;--muted:#4f6158;--line:#cdd5cb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Inter",system-ui,sans-serif}
+header{border-bottom:1px solid var(--line)}
+.bar,main{max-width:810px;margin:auto;padding:0 24px}
+.bar,.section-head,article{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.bar{min-height:64px}.brand{font-size:24px;font-weight:750;letter-spacing:-.06em}.brand span{color:var(--green)}
+main{padding-bottom:44px}.intro{padding:clamp(30px,5vw,60px) 0 10px}
+h1,h2,h3,p{margin:0}h1{font:normal clamp(44px,7vw,68px)/1.04 "Source Serif 4",Georgia,serif;letter-spacing:-.05em}
+.intro>p:first-of-type{max-width:54ch;margin:18px 0 8px;font-size:19px}.note,.muted,.count{color:var(--muted);font-size:14px}
+section+section{margin-top:24px}h2{font-size:21px;letter-spacing:-.035em}h3{font-weight:600;font-size:18px;line-height:1.35;margin-bottom:4px}
+button{font:inherit;font-size:15px;font-weight:650;border:1px solid var(--green);border-radius:6px;background:transparent;color:var(--green);padding:9px 15px;min-height:42px;cursor:pointer}
+button.primary{color:white;background:var(--green);margin-top:20px}button:disabled{opacity:.5;cursor:default}
+button:not(:disabled):hover{background:#e1ebe2;color:var(--ink)}button:focus-visible,summary:focus-visible{outline:3px solid #976212;outline-offset:4px}
+.status{font-weight:600;margin-top:12px}.status:empty{display:none}
+article{border-top:1px solid var(--line);padding:17px 0}article:first-of-type{margin-top:8px}article:last-of-type{border-bottom:1px solid var(--line)}
+.count b{color:var(--green)}.text-btn,.bar button{border-color:transparent;text-decoration:underline;text-underline-offset:3px}.section-head{flex-wrap:wrap;gap:4px}
+ol{margin:6px 0;padding-inline-start:24px}li{padding:5px;font-size:15px}details{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}summary{cursor:pointer;font-weight:600}
+details p{margin:8px 0}dt{font-size:14px;font-weight:600}dd{font:13px/1.6 ui-monospace,monospace;overflow-wrap:anywhere;margin:1px 0 8px}
+@media(max-width:440px){.bar,main{padding-inline:17px}article{gap:9px}h3{font-size:16px}.section-head{align-items:baseline}.intro>p:first-of-type{font-size:17px}}
+.support-chart {
+    padding: clamp(16px, 3vw, 24px);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #f3f5ed;
+}
+#chart-bars { list-style: none; padding: 0; margin: 18px 0 4px; }
+#chart-bars li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 3px 12px;
+    align-items: baseline;
+    padding: 0;
+    margin-top: 12px;
+}
+#chart-bars strong, .chart-scale { font-variant-numeric: tabular-nums; }
+#chart-bars meter {
+    grid-column: 1 / -1;
+    appearance: none;
+    width: 100%;
+    height: 12px;
+    background: #dce4da;
+    border: 0;
+    border-radius: 3px;
+    overflow: hidden;
+}
+#chart-bars meter::-webkit-meter-bar { height: 12px; background: #dce4da; border: 0; border-radius: 3px; }
+#chart-bars meter::-webkit-meter-optimum-value { background: var(--green); }
+#chart-bars meter::-moz-meter-bar { background: var(--green); }
+.chart-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+#chart-tie { margin-top: 10px; }
+#proposal-form { margin: 16px 0; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: #f3f5ed; }
+#proposal-form label { display: block; margin: 12px 0 4px; font-weight: 600; }
+#proposal-form :is(input, select, textarea) { display: block; width: 100%; padding: 9px; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid #73857a; border-radius: 5px; }
+#proposal-form textarea { resize: vertical; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+article > div, #chart-bars li > span { min-width: 0; overflow-wrap: anywhere; }
+article .reason { white-space: pre-wrap; margin: 4px 0; }
+
+.actions { flex: 0 0 auto; max-width: 48%; text-align: end; }
+.simulation { margin-top: 7px; padding: 0; border: 0; font-size: 14px; }
+.simulation button { display: block; margin: 6px 0 0 auto; }
+#no-candidates { padding: 10px 0; }
+@media (max-width: 560px) {
+    #candidate-list article { align-items: flex-start; flex-direction: column; }
+    #candidate-list .actions { max-width: 100%; text-align: start; }
+    .simulation button { margin-inline-start: 0; }
+}

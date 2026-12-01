@@ -1,0 +1,22 @@
+# Changelog
+
+## Unreleased · 2026-12-01
+
+- Added a self-hostable Belenios secret approval round, offline member and trustee tools, synthetic fixtures, reviewable election archives and an encrypted-round CI job.
+
+- Added a separate loopback origin for the public fictional trial, with dedicated storage, generic candidates, HTTPS-origin checks and a shared-board-only asset list. Added an integration test for the separation and concurrent duplicate support.
+
+- Established the local repository structure, AGPL-3.0-only application license, research comparison, architecture decisions, threat model, privacy inventory and phased requirements.
+- Added separate local issuer and verifier commands, a synthetic ticket-backed registrar, a client-side Semaphore prover and two immutable proposals.
+- Pinned the SDK, depth-4 artifacts and transitive dependency fixes. Added a disposable demonstration and tests for authentication, issuance races, proof authorization, concurrent spending, recovery, request shape and database contents.
+- Recorded the limits of the single-machine fixture, outstanding setup validation, operational anonymity, credential lifecycle, disclosure policy and independent tally verification.
+- Added a private, English/Turkish browser rehearsal with actual on-device proofs, in-memory SQLite, repeat and non-member checks, and an explicit manual test case. The static preview can be accessed over a private tailnet.
+- Added member-authored proposals in the private round, with a separate membership proof, atomic publication quota, immutable content, and support for adding and voting in English or Turkish.
+- Added a bilingual support chart to the private rehearsal. It orders proposals by recorded support, shows ties and uses the full cohort as its scale.
+- Added a candidate stage, promotion at eleven supporters, one-calendar-month expiry, audited local moderator removal and bilingual practice controls to exercise both outcomes. Existing proposals retain their status.
+- Show the two starter proposals before Candidates and explain the practice-only non-member voting check in both languages.
+- Added the remote work request directly to Proposals in English and Turkish.
+- Seeded two zero-support practice candidates for vehicle entry sticker fees and New Year gifts. Labeled the Turkish section “Aday talepler”.
+- Added a loopback-only Compose package for the generic practice board and a proposed deployment model for independent institutional installations.
+- Made the default trial board shared and persistent across browsers, reloads and service restarts. Retained the isolated Semaphore exercise at /practice.html.
+- Made Turkish the shared board’s default, with an English link that survives refresh. Labeled trial totals as unverified and explained the proposed union pass and institutional enrollment options. Added search-engine exclusion directives to trial responses.

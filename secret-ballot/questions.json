@@ -1,0 +1,14 @@
+{
+  "name": "OrtakSes",
+  "description": "Kurgusal talep turu / Fictional proposal round",
+  "questions": [{
+    "question": "Hangi talepleri destekliyorsunuz? / Which requests do you support?",
+    "answers": [
+      "Ortak bakım takvimi / Shared maintenance calendar",
+      "Sessiz çalışma alanı / Quiet workspace",
+      "Uzaktan çalışma / Remote work"
+    ],
+    "min": 0,
+    "max": 3
+  }]
+}

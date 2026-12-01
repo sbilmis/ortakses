@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>OrtakSes · Gizli oylama</title><link rel="stylesheet" href="/ballot.css"><script defer src="/ballot.js"></script></head>
+<body><header><strong>OrtakSes</strong><button type="button" id="language" lang="en">English</button></header><main>
+<h1 data-en="Secret ballot">Gizli oylama</h1><h2 id="name"></h2><p id="question"></p><ul id="options"></ul>
+<p id="phase" aria-live="polite"></p>
+<section id="submission" hidden><h2 data-en="Submit your encrypted ballot">Şifreli pusulanızı gönderin</h2>
+<p data-en="Prepare the ballot on your own device with the independent OrtakSes client. Compare the round fingerprint with the value provided separately by the organizers. Keep your private credential on your device.">Pusulayı cihazınızda bağımsız OrtakSes uygulamasıyla hazırlayın. Turun parmak izini düzenleyicilerin ayrı bir kanaldan paylaştığı değerle karşılaştırın. Gizli üyelik anahtarınızı cihazınızda saklayın.</p>
+<p><a href="/round.bel" download="round.bel" data-en="Download round setup">Tur dosyasını indir</a></p>
+<details><summary data-en="Round fingerprint (SHA-256)">Turun parmak izi (SHA-256)</summary><code id="fingerprint"></code></details>
+<form id="form"><label for="file" data-en="Encrypted ballot file">Şifreli pusula dosyası</label><input id="file" type="file" required>
+<button id="cast" type="submit" data-en="Submit ballot">Pusulayı gönder</button></form></section>
+<p id="message" role="status"></p>
+<p id="archive" hidden><a href="/round.bel" download="round.bel" data-en="Download the election archive for verification">Doğrulama için seçim arşivini indir</a></p>
+<noscript>Bu sayfa için JavaScript gerekir. <span lang="en">This page requires JavaScript.</span></noscript></main></body></html>

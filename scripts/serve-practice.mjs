@@ -1,0 +1,130 @@
+// The shared trial and isolated rehearsal share a host, but only the trial uses this database.
+import { createServer } from "node:http"
+import { mkdir, readFile } from "node:fs/promises"
+import { join } from "node:path"
+import { homedir } from "node:os"
+import { DatabaseSync } from "node:sqlite"
+import { openSharedTrial } from "../.practice-site/server/shared-trial.mjs"
+
+const inContainer = process.argv.includes("--container")
+const publicTrial = process.argv.includes("--public-trial")
+const publicHost = process.env.PRACTICE_PUBLIC_HOST
+if (publicTrial && !publicHost) throw new Error("Set PRACTICE_PUBLIC_HOST to the trial hostname")
+const nativePort = publicTrial ? Number(process.env.ORTAKSES_PUBLIC_PORT || 0) : 0
+if (!Number.isInteger(nativePort) || nativePort < 0 || nativePort > 65535) throw new Error("Invalid public origin port")
+const directory = new URL("../.practice-site/", import.meta.url)
+const files = {
+    "shared.html": "text/html; charset=utf-8",
+    "shared.js": "text/javascript; charset=utf-8",
+    "practice.css": "text/css; charset=utf-8"
+}
+const rehearsalFiles = {
+    "index.html": "text/html; charset=utf-8",
+    "controls.js": "text/javascript; charset=utf-8",
+    "round.js": "text/javascript; charset=utf-8",
+    "round.js.LEGAL.txt": "text/plain; charset=utf-8",
+    "sql-wasm-browser.wasm": "application/wasm",
+    "semaphore-4.wasm": "application/wasm",
+    "semaphore-4.zkey": "application/octet-stream"
+}
+const data = new Map()
+if (!publicTrial) Object.assign(files, rehearsalFiles)
+for (const [name, type] of Object.entries(files)) {
+    data.set("/" + name, { type, bytes: await readFile(new URL(name, directory)) })
+}
+// Optional private preview fixture mounted by the operator outside source control.
+let examples = await readFile(new URL("candidates.json", directory))
+if (!publicTrial) {
+    try { examples = await readFile(new URL("private-candidates.json", directory)) }
+    catch (error) { if (error.code !== "ENOENT") throw error }
+    data.set("/candidates.json", { type: "application/json; charset=utf-8", bytes: examples })
+}
+process.umask(0o077)
+const storageRoot = join(homedir(), ".local", "share", "ortakses")
+const dataDirectory = publicTrial
+    ? process.env.ORTAKSES_PUBLIC_DATA_DIR || join(storageRoot, "public-trial")
+    : process.env.ORTAKSES_DATA_DIR || join(storageRoot, "shared-trial")
+await mkdir(dataDirectory, { recursive: true, mode: 0o700 })
+const db = new DatabaseSync(join(dataDirectory, publicTrial ? "public-trial.sqlite" : "board.sqlite"))
+const board = openSharedTrial(db, JSON.parse(examples.toString("utf8")))
+const sweep = setInterval(() => {
+    try { board.sweep() }
+    catch { process.stderr.write("Board maintenance deferred.\n") }
+}, 60000)
+sweep.unref()
+
+function json(response, code, value) {
+    response.writeHead(code, { "Content-Type": "application/json; charset=utf-8" })
+    response.end(JSON.stringify(value))
+}
+
+async function handleBoard(request, response) {
+    if (request.url === "/api/board" && request.method === "GET") {
+        return json(response, 200, { boardId: board.boardId, catalog: board.catalog() })
+    }
+    if (request.method !== "POST" || !["/api/support", "/api/candidates"].includes(request.url)) {
+        return json(response, 405, { result: "invalid" })
+    }
+    const host = request.headers.host
+    const origins = publicTrial ? ["https://" + publicHost] : ["https://" + host, "http://" + host]
+    if (!origins.includes(request.headers.origin)) return json(response, 403, { result: "invalid" })
+    if (request.headers["content-type"]?.split(";")[0] !== "application/json") return json(response, 415, { result: "invalid" })
+    const chunks = []
+    let size = 0
+    for await (const chunk of request) {
+        size += chunk.length
+        if (size > 8192) return json(response, 413, { result: "invalid" })
+        chunks.push(chunk)
+    }
+    let input
+    try { input = JSON.parse(Buffer.concat(chunks).toString("utf8")) }
+    catch { return json(response, 400, { result: "invalid" }) }
+    const result = board.act(request.url === "/api/support" ? "support" : "publish", input)
+    return json(response, result === "invalid" ? 400 : 200, { result, boardId: board.boardId, catalog: board.catalog() })
+}
+
+const csp = [
+    "default-src 'none'", publicTrial ? "script-src 'self'" : "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self'",
+    publicTrial ? "worker-src 'none'" : "worker-src 'self' blob:", "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'"
+].join("; ")
+const hosts = new Set()
+if (publicHost) hosts.add(publicHost)
+const server = createServer((request, response) => {
+    response.setHeader("Cache-Control", "no-store")
+    response.setHeader("Content-Security-Policy", csp)
+    response.setHeader("X-Content-Type-Options", "nosniff")
+    response.setHeader("Referrer-Policy", "no-referrer")
+    response.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive")
+    if (!hosts.has(request.headers.host)) {
+        response.writeHead(421).end()
+        return
+    }
+    if (request.url?.startsWith("/api/")) {
+        handleBoard(request, response).catch(() => { if (!response.headersSent) json(response, 503, { result: "unavailable" }) })
+        return
+    }
+    if (request.method !== "GET" && request.method !== "HEAD") {
+        response.writeHead(405, { Allow: "GET, HEAD" }).end()
+        return
+    }
+    const path = ["/", "/index.html"].includes(request.url) ? "/shared.html"
+        : request.url === "/practice.html" ? "/index.html" : request.url
+    const asset = data.get(path)
+    if (!asset) {
+        response.writeHead(404).end()
+        return
+    }
+    response.writeHead(200, { "Content-Type": asset.type, "Content-Length": asset.bytes.length })
+    response.end(request.method === "HEAD" ? undefined : asset.bytes)
+})
+// Compose publishes this container listener only on the Docker host's loopback.
+const address = inContainer ? "0.0.0.0" : "127.0.0.1"
+server.listen(inContainer ? 8080 : nativePort, address, () => {
+    const { port } = server.address()
+    const localPort = inContainer ? process.env.PRACTICE_LOOPBACK_PORT || port : port
+    for (const host of publicTrial ? [] : ["127.0.0.1", "localhost"]) {
+        hosts.add(host + ":" + localPort)
+        if (Number(localPort) === 80) hosts.add(host)
+    }
+    console.log("OrtakSes practice listening at http://" + address + ":" + port)
+})
