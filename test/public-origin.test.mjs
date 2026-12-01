@@ -74,7 +74,8 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
     assert.match(home.body, /<html lang="tr">/)
     assert.match(home.body, /data-direct-support="off"/)
     assert.doesNotMatch(home.body, /selecting Support tells the server/)
-    assert.match(home.body, /This page sends no voting choices/)
+    assert.match(home.body, /Oy verirken adınız sorulmaz/)
+    assert.doesNotMatch(home.body, /Cloudflare|In the proposed union version|trustees|Set up and test a secret ballot/i)
     assert.match(home.headers["x-robots-tag"], /noindex/)
     for (const path of ["/practice.html", "/round.js", "/candidates.json", "/private-candidates.json", "/board.sqlite"]) {
         assert.equal((await visit(path)).status, 404, path)
@@ -94,6 +95,8 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
     assert.equal(forwarded.path, "/api/ballot")
     assert.equal(forwarded.body, '{"fixture":1}')
     const { boardId, catalog } = JSON.parse((await visit("/api/board")).body)
+    assert.equal(catalog[0].titleTr, "Yemekhanede vejetaryen seçeneği sunulsun.")
+    assert.ok(catalog.every(item => item.id !== "proposal-001"))
     assert.deepEqual(catalog.filter(item => item.stage === "candidate").map(item => item.id).sort(),
         examples.map(item => item.id).sort())
     assert.ok(catalog.every(item => !Object.hasOwn(item, "count")))

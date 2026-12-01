@@ -2,6 +2,8 @@
 
 ## Unreleased · 2026-12-01
 
+- Simplified the public invitation and replaced the maintenance calendar with a vegetarian cafeteria proposal for new fictional ballots.
+
 - Switched public results to the released encrypted tally and removed legacy support counts from the public board API.
 
 - Added a single-host fictional voting trial with a bilingual disclosure of host-held keys and a local command to prepare or cast a test ballot.

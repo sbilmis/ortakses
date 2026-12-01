@@ -79,7 +79,7 @@ function json(response, code, value) {
 }
 
 function boardSnapshot() {
-    const catalog = board.catalog()
+    const catalog = board.catalog({ publicTrial })
     if (publicTrial) {
         for (const item of catalog) delete item.count
     }

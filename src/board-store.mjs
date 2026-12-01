@@ -15,8 +15,8 @@ export function recordCandidate(db, draft, spend, clock) {
     })
 }
 
-export function readCatalog(db) {
-    const seeds = starterProposals.map(item => ({ ...item, description: "", expiresOn: null }))
+export function readCatalog(db, starters = starterProposals) {
+    const seeds = starters.map(item => ({ ...item, description: "", expiresOn: null }))
     const items = db.prepare("SELECT id, title, description, category, expires_on AS expiresOn FROM member_proposals ORDER BY id").all()
     const counts = new Map(db.prepare("SELECT proposal, count(*) AS n FROM supports GROUP BY proposal").all().map(row => [row.proposal, row.n]))
     return seeds.concat(items).map(item => ({ ...item, stage: item.expiresOn ? "candidate" : "proposal", count: counts.get(item.id) ?? 0 }))

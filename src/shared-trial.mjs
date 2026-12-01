@@ -1,9 +1,15 @@
 import { randomUUID } from "node:crypto"
 import { installBoard, nextMonth, withActiveBoard } from "./candidates.mjs"
 import { readCatalog, recordCandidate, recordSupport } from "./board-store.mjs"
-import { proposalId, validDraft } from "./protocol.mjs"
+import { proposalId, starterProposals, validDraft } from "./protocol.mjs"
 import { hasKeys } from "./fields.mjs"
 import { transaction } from "./transaction.mjs"
+
+const publicStarters = [
+    { id: "proposal-vegetarian-meal", title: "Offer a vegetarian option in the cafeteria.",
+        titleTr: "Yemekhanede vejetaryen seçeneği sunulsun.", category: "welfare" },
+    ...starterProposals.filter(item => item.id !== "proposal-001")
+]
 
 export function openSharedTrial(db, examples, clock = () => new Date()) {
     db.exec("PRAGMA busy_timeout = 5000")
@@ -39,8 +45,8 @@ export function openSharedTrial(db, examples, clock = () => new Date()) {
             if (action === "publish" && validDraft(input.draft)) return recordCandidate(db, input.draft, input.ticket, clock)
             return "invalid"
         },
-        catalog() {
-            return withActiveBoard(db, clock, () => readCatalog(db).map(item => ({
+        catalog({ publicTrial = false } = {}) {
+            return withActiveBoard(db, clock, () => readCatalog(db, publicTrial ? publicStarters : starterProposals).map(item => ({
                 ...item, ...(translations.has(item.id) ? { titleTr: translations.get(item.id) } : {})
             })))
         }

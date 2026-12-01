@@ -4,13 +4,13 @@
 <title>OrtakSes · Gizli oylama</title><link rel="stylesheet" href="ballot.css"><script defer src="ballot.js"></script></head>
 <body><header><strong>OrtakSes</strong><button type="button" id="language" lang="en">English</button></header><main>
 <h1 data-en="Secret ballot">Gizli oylama</h1><h2 id="name"></h2><p id="question"></p><ul id="options"></ul>
-<p id="host-keys" hidden data-en="Fictional trial. The voting host holds all three test credentials and both decryption keys. Its administrator can read individual ballots and cast votes with the test credentials. Use fictional choices only.">Kurgusal deneme. Üç deneme seçmeninin anahtarları ve iki şifre çözme anahtarı bu sunucuda tutulur. Sunucu yöneticisi her pusuladaki tercihleri görebilir ve deneme anahtarlarıyla oy kullanabilir. Yalnızca kurgusal tercihler kullanın.</p>
+<p id="host-keys" hidden data-en="This is a trial. The server administrator can read individual ballots. Use fictional choices only.">Bu bir denemedir. Sunucu yöneticisi pusulanızdaki tercihleri görebilir. Yalnızca kurgusal tercihler kullanın.</p>
 <p id="phase" aria-live="polite"></p>
-<p data-en="The hosting provider can see your IP address and when you submit a ballot. Prepare your choices offline. Upload only the encrypted .ballot file.">Barındırma sağlayıcısı IP adresinizi ve ne zaman oy gönderdiğinizi görebilir. Tercihlerinizi çevrimdışı hazırlayın. Buraya yalnızca şifreli .ballot dosyasını yükleyin.</p>
+<p data-en="The hosting provider can see your IP address and submission time.">Barındırma sağlayıcısı IP adresinizi ve oy gönderme saatini görebilir.</p>
 <section id="submission" hidden><h2 data-en="Submit your encrypted ballot">Şifreli pusulanızı gönderin</h2>
-<p data-en="Prepare the ballot on your own device with the independent OrtakSes client. Compare the round fingerprint with the value provided separately by the organizers. Keep your private credential on your device.">Pusulayı cihazınızda bağımsız OrtakSes uygulamasıyla hazırlayın. Turun parmak izini düzenleyicilerin ayrı bir kanaldan paylaştığı değerle karşılaştırın. Gizli üyelik anahtarınızı cihazınızda saklayın.</p>
+<p data-en="Prepare your ballot offline and upload the .ballot file. Keep your voter key private.">Pusulanızı çevrimdışı hazırlayıp .ballot dosyasını yükleyin. Seçmen anahtarınızı gizli tutun.</p>
 <p><a href="round.bel" download="round.bel" data-en="Download round setup">Tur dosyasını indir</a></p>
-<details><summary data-en="Round fingerprint (SHA-256)">Turun parmak izi (SHA-256)</summary><code id="fingerprint"></code></details>
+<details><summary data-en="Round fingerprint (SHA-256)">Turun parmak izi (SHA-256)</summary><p data-en="Compare this value with the one supplied separately by the organizer.">Bu değeri düzenleyicinin ayrı bir kanaldan ilettiği değerle karşılaştırın.</p><code id="fingerprint"></code></details>
 <form id="form"><label for="file" data-en="Encrypted ballot file">Şifreli pusula dosyası</label><input id="file" type="file" required>
 <button id="cast" type="submit" data-en="Submit ballot">Pusulayı gönder</button></form></section>
 <p id="message" role="status"></p>
