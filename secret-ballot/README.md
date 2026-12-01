@@ -4,6 +4,23 @@ A round presents one fixed list of proposals. Each member may support any number
 
 The interface opens in Turkish. Select English or use `/#en`. The web form accepts an **encrypted ballot file**. Keep the credential, plaintext selections and trustee keys on their respective devices. A voter can also submit the ciphertext with curl.
 
+## Open the hosted fictional trial from the organizer's Mac
+
+Use a separate trusted Mac with a running local Docker engine, a reviewed checkout of this repository, and SSH access to the trial host. The helper simulates three voters and both trustees on the organizer's Mac. Anyone with that Mac's keys can decrypt ballots. Use independently controlled trustees and voter-generated credentials for an institutional election.
+
+From the checkout on the organizer's Mac:
+
+```sh
+sh secret-ballot/organizer-trial.sh open YOUR_TRIAL_SSH_HOST
+sh secret-ballot/organizer-trial.sh ballot 1
+```
+
+The first command builds the offline client, generates a fixed fictional round for the maintenance calendar, quiet workspace and remote work requests, and sends only `setup.bel` over SSH. It prints the public setup fingerprint. The second command asks which proposal numbers to support and prints the path of the encrypted file. Compare the fingerprint with the booth, then upload the `.ballot` file at `/secret-ballot/`. Submit the same file again to test duplicate rejection. Repeat with fictional voters 2 and 3. Using selections `1 3`, `2`, and `1` yields totals of **2, 1, 1** after closure and release. This helper keeps the original encrypted file for a retry. The collector counts the first accepted submission for each credential.
+
+The helper keeps private material in `${XDG_DATA_HOME:-$HOME/.local/share}/ortakses-organizer/demo`. Keep this directory on the trusted device. Use only the encrypted file in the upload form. The live booth's setup state means the organizer has not opened a round. An outage has a separate error message.
+
+The helper targets an operator-managed Podman container named `ortakses-secret-ballot`. The public Node board accepts an optional `ORTAKSES_BALLOT_PORT` or a `ballot-port` file in its private public-trial data directory. Point it at the collector's dedicated loopback port, configure the collector's `ORTAKSES_BALLOT_ORIGIN` to the public HTTPS origin and restart the board. This same-host gateway applies to a native Node listener. A Node container has its own loopback interface. Only the booth, two assets, archive, round status and ciphertext submission routes are reachable. The gateway discards client IP forwarding headers, cookies and upstream cookies. To close and publish use the operator steps below with `podman exec -i ortakses-secret-ballot` in place of `docker compose exec -T secret-ballot`. Keep both decryption-share operations on the organizer's Mac for this fictional rehearsal.
+
 ## Try a synthetic round
 
 From the repository root, use Docker with Compose. The example below uses a POSIX shell. The first build downloads the Debian image and signed packages. The subsequent client and trustee commands run with networking disabled.

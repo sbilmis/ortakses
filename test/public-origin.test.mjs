@@ -5,7 +5,7 @@ import { once } from "node:events"
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { request } from "node:http"
+import { createServer, request } from "node:http"
 import { createInterface } from "node:readline"
 import { randomBytes } from "node:crypto"
 import { starterCandidates } from "../practice/starter-candidates.mjs"
@@ -28,9 +28,19 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
     const privateDb = join(root, "board.sqlite")
     await writeFile(privateDb, "private database must never be opened")
     const hostname = "trial.example.org"
+    let forwarded
+    const collector = createServer(async (req, res) => {
+        const chunks = []
+        for await (const chunk of req) chunks.push(chunk)
+        forwarded = { path: req.url, headers: req.headers, body: Buffer.concat(chunks).toString() }
+        res.writeHead(200, { "Set-Cookie": "test=1", "Content-Type": "application/json" }).end('{"phase":"setup"}')
+    })
+    collector.listen(0, "127.0.0.1")
+    await once(collector, "listening")
+    t.after(() => collector.close())
     const child = spawn(process.execPath, ["scripts/serve-practice.mjs", "--public-trial"], {
         cwd: root, stdio: ["ignore", "pipe", "inherit"],
-        env: { ...process.env, PRACTICE_PUBLIC_HOST: hostname, ORTAKSES_PUBLIC_PORT: "0",
+        env: { ...process.env, PRACTICE_PUBLIC_HOST: hostname, ORTAKSES_PUBLIC_PORT: "0", ORTAKSES_BALLOT_PORT: String(collector.address().port),
             ORTAKSES_PUBLIC_DATA_DIR: root, ORTAKSES_DATA_DIR: root }
     })
     const closed = once(child, "close")
@@ -62,6 +72,20 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
     for (const path of ["/practice.html", "/round.js", "/candidates.json", "/private-candidates.json", "/board.sqlite"]) {
         assert.equal((await visit(path)).status, 404, path)
     }
+    assert.match(home.body, /href="\/secret-ballot\/"/)
+    const round = await visit("/secret-ballot/api/round", { Cookie: "test=1", "CF-Connecting-IP": "192.0.2.1" })
+    assert.equal(round.body, '{"phase":"setup"}')
+    assert.equal(round.headers["set-cookie"], undefined)
+    assert.equal(forwarded.headers.cookie, undefined)
+    assert.equal(forwarded.headers["cf-connecting-ip"], undefined)
+    assert.equal(forwarded.headers.host, hostname)
+    assert.equal(forwarded.path, "/api/round")
+    assert.equal((await visit("/secret-ballot/admin")).status, 404)
+    assert.equal((await visit("/secret-ballot/api/ballot?choice=1")).status, 404)
+    assert.equal((await visit("/secret-ballot/api/ballot", { Origin: "https://elsewhere.example" }, {})).status, 403)
+    assert.equal((await visit("/secret-ballot/api/ballot", { Origin: "https://" + hostname, "Content-Type": "application/json" }, { fixture: 1 })).status, 200)
+    assert.equal(forwarded.path, "/api/ballot")
+    assert.equal(forwarded.body, '{"fixture":1}')
     const { boardId, catalog } = JSON.parse((await visit("/api/board")).body)
     assert.deepEqual(catalog.filter(item => item.stage === "candidate").map(item => item.id).sort(),
         examples.map(item => item.id).sort())

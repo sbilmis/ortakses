@@ -27,6 +27,8 @@ function render() {
     document.title = choose("OrtakSes · Shared trial board", "OrtakSes · Ortak talep panosu")
     for (const [el, tr] of translated) el.textContent = choose(el.dataset.en, tr)
     get("language").textContent = choose("Türkçe", "English")
+    const booth = get("ballot-link")
+    if (booth) booth.hash = turkish ? "" : "en"
     get("language").lang = choose("tr", "en")
     get("status").textContent = message ? choose(...messages[message]) : ""
     get("retry").hidden = !["unavailable", "uncertain", "invalid"].includes(message)

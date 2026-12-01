@@ -97,6 +97,14 @@ class SecretRound(unittest.TestCase):
         for key in self.private + self.trustees:
             self.assertNotIn(key.read_bytes().strip(), stored)
 
+    def test_waiting_for_external_setup(self):
+        empty = self.path / "uninitialized"
+        empty.mkdir()
+        os.environ["ORTAKSES_ROUND_DIR"] = str(empty)
+        self.assertEqual(http("/api/round"), ("200 OK", b'{"phase":"setup"}'))
+        self.assertEqual(http("/round.bel")[0], "404 Not Found")
+        self.assertNotEqual(http("/api/ballot", b'{}')[0], "200 OK")
+
     def test_small_round_stays_closed(self):
         raw = self.ballot("single", "2", self.private[0])
         self.assertEqual(r.cast(raw), "accepted")

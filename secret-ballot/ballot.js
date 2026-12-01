@@ -1,6 +1,7 @@
 const get = id => document.getElementById(id)
 const labels = [...document.querySelectorAll("[data-en]")].map(el => [el, el.textContent])
 const words = {
+    setup: ["Henüz açık tur yok. Düzenleyicinin kurgusal seçmen anahtarlarını ve tur dosyasını hazırlaması bekleniyor.", "No round is open yet. The organizer is preparing the fictional voter credentials and public election setup."],
     open: ["Oylama açık. Her geçerli üyelik anahtarından ilk pusula sayılır.", "Voting is open. The first valid ballot for each credential counts."],
     closed: ["Oylama kapandı. Sonuç için bağımsız görevlilerin doğrulaması bekleniyor.", "Voting has closed. The independent trustees must provide their shares for the tally."],
     published: ["Oylama kapandı. Toplam destek sayıları yayımlandı.", "Voting has closed. The aggregate support totals are published."],
@@ -20,12 +21,14 @@ function render() {
     get("language").textContent = en ? "Türkçe" : "English"
     get("language").lang = en ? "tr" : "en"
     get("message").textContent = message ? words[message][index] : ""
+    get("submission").hidden = round?.phase !== "open"
     if (!round) return
+    get("phase").textContent = words[round.phase][index]
+    if (round.phase === "setup") return
     get("name").textContent = round.name
     get("question").textContent = round.question
     get("fingerprint").textContent = round.fingerprint
-    get("phase").textContent = words[round.phase][index]
-    get("submission").hidden = round.phase !== "open"
+
     get("archive").hidden = !["closed", "published"].includes(round.phase)
     get("cast").disabled = busy
     get("options").replaceChildren(...round.options.map((label, i) => {
@@ -36,11 +39,11 @@ function render() {
 }
 async function refresh() {
     try {
-        const reply = await fetch("/api/round", options)
+        const reply = await fetch("api/round", options)
         if (!reply.ok) throw new Error()
         round = await reply.json()
         if (message === "unavailable") message = ""
-    } catch { message = "unavailable" }
+    } catch { round = undefined; get("phase").textContent = ""; message = "unavailable" }
     render()
 }
 get("language").onclick = () => { location.hash = location.hash === "#en" ? "tr" : "en" }
@@ -57,7 +60,7 @@ get("form").onsubmit = async event => {
         // Catch mistaken selection of the plaintext choice file or credential locally.
         const parsed = JSON.parse(body)
         if (typeof parsed?.credential !== "string" || !parsed.signature || !Array.isArray(parsed.answers)) throw new SyntaxError()
-        const reply = await fetch("/api/ballot", {...options, method: "POST", headers: {"Content-Type": "application/json"}, body})
+        const reply = await fetch("api/ballot", {...options, method: "POST", headers: {"Content-Type": "application/json"}, body})
         const outcome = await reply.text()
         message = Object.hasOwn(words, outcome) ? outcome : "unavailable"
         if (message === "accepted" || message === "already-counted") get("form").reset()

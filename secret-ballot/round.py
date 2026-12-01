@@ -288,6 +288,10 @@ def application(env, start):
                 return reply("200 OK", (HERE / name).read_bytes(), mime)
             if route in ("/api/round", "/round.bel"):
                 with database() as db:
+                    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='election'").fetchone():
+                        if route == "/api/round":
+                            return reply("200 OK", b'{"phase":"setup"}', "application/json")
+                        return reply("404 Not Found")
                     row = current(db)
                 if route == "/round.bel":
                     return reply("200 OK", row["archive"] or row["setup"], "application/octet-stream")

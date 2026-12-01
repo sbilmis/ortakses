@@ -2,6 +2,8 @@
 
 ## Unreleased · 2026-12-01
 
+- Connected the public board to an optional same-origin encrypted booth and added an off-host organizer workflow for the three-voter fictional round.
+
 - Paused direct public support voting to protect proposal choices. The public page still serves the catalog and candidate submission form.
 
 - Added a self-hostable Belenios secret approval round, offline member and trustee tools, synthetic fixtures, reviewable election archives and an encrypted-round CI job.

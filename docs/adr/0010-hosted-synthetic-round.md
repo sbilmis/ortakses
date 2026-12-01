@@ -1,0 +1,5 @@
+# ADR 0010 · Off-host custody for the hosted rehearsal
+
+The public board can forward a fixed set of booth routes to a dedicated loopback collector. It imposes the public host, requires the configured HTTPS origin on submissions and transfers only the ballot body and necessary protocol headers. All operator actions use the private operator channel. Until initialization the booth reports setup pending and exposes no ballot form. Previously recorded board counts remain separate from encrypted-round results.
+
+For the fictional three-voter test, generate both trustee keys and the three voter secrets on a separate organizer device. Send only the verified public setup archive to the host. This permits a single organizer to rehearse the complete workflow and explicitly trusts the organizer with all keys. The host has no decryption keys, and an honest organizer releases shares only for one agreed aggregate. A real election requires independent trustees, per-member issuance, an authenticated fingerprint and an independently verified client. A shared rehearsal credential does not establish one vote per human.

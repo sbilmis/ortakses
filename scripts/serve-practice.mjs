@@ -1,5 +1,5 @@
 // The shared trial and isolated rehearsal share a host, but only the trial uses this database.
-import { createServer } from "node:http"
+import { createServer, request as localRequest } from "node:http"
 import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { homedir } from "node:os"
@@ -51,6 +51,20 @@ const dataDirectory = publicTrial
     ? process.env.ORTAKSES_PUBLIC_DATA_DIR || join(storageRoot, "public-trial")
     : process.env.ORTAKSES_DATA_DIR || join(storageRoot, "shared-trial")
 await mkdir(dataDirectory, { recursive: true, mode: 0o700 })
+// Operators enable the collector by pinning its loopback port outside the public asset tree.
+let ballotPort = 0
+if (publicTrial) {
+    let portText = process.env.ORTAKSES_BALLOT_PORT
+    if (!portText) {
+        try { portText = (await readFile(join(dataDirectory, "ballot-port"), "utf8")).trim() }
+        catch (error) { if (error.code !== "ENOENT") throw error }
+    }
+    if (portText) {
+        ballotPort = Number(portText)
+        if (!Number.isInteger(ballotPort) || ballotPort < 1 || ballotPort > 65535) throw new Error("Invalid ballot port")
+    }
+}
+if (!ballotPort) html.bytes = Buffer.from(html.bytes.toString("utf8").replace(/<!-- ballot-link -->[\s\S]*?<!-- \/ballot-link -->/g, ""))
 const db = new DatabaseSync(join(dataDirectory, publicTrial ? "public-trial.sqlite" : "board.sqlite"))
 const board = openSharedTrial(db, JSON.parse(examples.toString("utf8")))
 const sweep = setInterval(() => {
@@ -90,6 +104,40 @@ async function handleBoard(request, response) {
     return json(response, result === "invalid" ? 400 : 200, { result, boardId: board.boardId, catalog: board.catalog() })
 }
 
+const boothPrefix = "/secret-ballot"
+const boothReads = new Set(["/", "/ballot.js", "/ballot.css", "/api/round", "/round.bel"])
+async function handleBooth(request, response) {
+    const path = request.url.slice(boothPrefix.length)
+    const post = request.method === "POST"
+    if (!(post ? path === "/api/ballot" : request.method === "GET" && boothReads.has(path))) {
+        return response.writeHead(404).end()
+    }
+    const headers = { Host: publicHost }
+    let body
+    if (post) {
+        if (request.headers.origin !== "https://" + publicHost) return response.writeHead(403).end()
+        if (request.headers["content-type"]?.split(";")[0] !== "application/json") return response.writeHead(415).end()
+        const chunks = []
+        let size = 0
+        for await (const chunk of request) {
+            size += chunk.length
+            if (size > 2 * 1024 * 1024) return response.writeHead(413).end()
+            chunks.push(chunk)
+        }
+        body = Buffer.concat(chunks)
+        Object.assign(headers, { Origin: "https://" + publicHost, "Content-Type": "application/json", "Content-Length": size })
+    }
+    const upstream = localRequest({ hostname: "127.0.0.1", port: ballotPort, method: request.method, path, headers }, reply => {
+        response.writeHead(reply.statusCode, { "Content-Type": reply.headers["content-type"] || "application/octet-stream" })
+        reply.on("error", () => response.destroy())
+        reply.pipe(response)
+    })
+    response.on("close", () => upstream.destroy())
+    upstream.setTimeout(95000, () => upstream.destroy())
+    upstream.on("error", () => { if (!response.headersSent) response.writeHead(503).end() })
+    upstream.end(body)
+}
+
 const csp = [
     "default-src 'none'", publicTrial ? "script-src 'self'" : "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self'",
     publicTrial ? "worker-src 'none'" : "worker-src 'self' blob:", "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'"
@@ -104,6 +152,10 @@ const server = createServer((request, response) => {
     response.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive")
     if (!hosts.has(request.headers.host)) {
         response.writeHead(421).end()
+        return
+    }
+    if (ballotPort && request.url?.startsWith(boothPrefix + "/")) {
+        handleBooth(request, response).catch(() => { if (!response.headersSent) response.writeHead(503).end() })
         return
     }
     if (request.url?.startsWith("/api/")) {
