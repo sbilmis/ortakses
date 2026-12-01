@@ -12,12 +12,12 @@
 <main>
 <section class="intro">
 <h1 data-en="Shared request board">Ortak talep panosu</h1>
-<p data-en="Everyone sees the same requests and support totals on this trial board.">Bu denemedeki talepler ve destek sayıları herkes için ortaktır.</p>
+<p data-en="Browse proposals and add a fictional request for discussion.">Önerilere göz atabilir ve tartışmaya açmak için kurgusal bir talep ekleyebilirsiniz.</p>
 <!-- private-support -->
 <p class="note" data-en="The totals are unverified. This trial counts one support per browser profile for each request. Someone using another profile or clearing site data can vote again. Use fictional requests only.">Destek sayıları doğrulanmamıştır. Bu denemede her tarayıcı profilinden bir talebe bir kez destek verilebilir. Başka profil açan veya site verilerini silen biri yeniden oy verebilir. Yalnızca kurgusal talepler kullanın.</p>
 <!-- /private-support -->
 <!-- public-board -->
-<p class="note" data-en="You can read requests and submit fictional candidates. Earlier support totals are unverified. New votes are collected only in a secret round.">Talepleri okuyabilir ve kurgusal aday talepler ekleyebilirsiniz. Önceki destek sayıları doğrulanmamıştır. Yeni oylar yalnızca gizli oylama turunda alınır.</p>
+<p class="note" data-en="Voting uses encrypted ballots. Results appear after the round closes and the tally is released.">Oylar şifreli pusulalarla alınır. Sonuçlar tur kapanıp sayım yayımlandığında görünür.</p>
 <!-- /public-board -->
 <aside class="secret-round-note" aria-labelledby="secret-round-title">
 <h2 id="secret-round-title" data-en="Secret voting">Gizli oylama</h2>
@@ -55,7 +55,7 @@
 <p class="note" data-en="A candidate becomes a proposal at 11 supporters. Candidates that fall short expire after one month.">Bir aday talep 11 destek aldığında Öneriler bölümüne taşınır. Bir ay içinde yeterli destek almayan talepler kaldırılır.</p>
 <!-- /private-support -->
 <!-- public-board -->
-<p class="note" data-en="During the pause, candidates receive no new support. Their existing expiry dates still apply.">Oy alımı kapalıyken aday talepler yeni destek alamaz. Mevcut son tarihler geçerlidir.</p>
+<p class="note" data-en="Candidates are open for discussion. Only proposals on the fixed ballot can receive votes in this round.">Aday talepler tartışmaya açıktır. Bu turda yalnızca pusulada yer alan önerilere oy verilebilir.</p>
 <!-- /public-board -->
 <form id="proposal-form" hidden>
 <p class="note" data-en="Each browser profile can submit one candidate. Use a fictional example and leave out names or identifying details.">Her tarayıcı profili bir aday talep ekleyebilir. Yalnızca kurgusal örnekler kullanın. Ad veya tanınmanızı sağlayacak ayrıntılar yazmayın.</p>
@@ -82,7 +82,7 @@
 <details><summary data-en="Who can remove a candidate?">Bir aday talebi kim kaldırabilir?</summary>
 <p class="note" data-en="A designated moderator can remove spam, unintelligible text or identifying information. Each removal records a reason.">Yetkili moderatör spam, anlaşılmaz metin veya kimlik bilgisi içeren bir talebi gerekçesini kaydederek kaldırabilir.</p></details>
 </section>
-<section class="support-chart" id="support-chart" hidden><h2 data-en="Support by proposal">Önerilere verilen destek</h2><ul id="chart-bars"></ul></section>
+<section class="support-chart" id="support-chart" hidden><h2 data-en="Support by proposal">Önerilere verilen destek</h2><!-- public-board --><p id="round-status" role="status"></p><!-- /public-board --><ul id="chart-bars"></ul></section>
 <template id="card"><article><div><p class="category note"></p><h3 dir="auto"></h3><p class="reason" dir="auto"></p>
 <span class="count"><b></b> <span class="unit"></span></span><p class="deadline note"></p></div>
 <button type="button" data-action="support"></button></article></template>

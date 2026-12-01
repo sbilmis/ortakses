@@ -78,9 +78,17 @@ function json(response, code, value) {
     response.end(JSON.stringify(value))
 }
 
+function boardSnapshot() {
+    const catalog = board.catalog()
+    if (publicTrial) {
+        for (const item of catalog) delete item.count
+    }
+    return { boardId: board.boardId, catalog }
+}
+
 async function handleBoard(request, response) {
     if (request.url === "/api/board" && request.method === "GET") {
-        return json(response, 200, { boardId: board.boardId, catalog: board.catalog() })
+        return json(response, 200, boardSnapshot())
     }
     if (request.method !== "POST" || !["/api/support", "/api/candidates"].includes(request.url)) {
         return json(response, 405, { result: "invalid" })
@@ -101,7 +109,7 @@ async function handleBoard(request, response) {
     try { input = JSON.parse(Buffer.concat(chunks).toString("utf8")) }
     catch { return json(response, 400, { result: "invalid" }) }
     const result = board.act(request.url === "/api/support" ? "support" : "publish", input)
-    return json(response, result === "invalid" ? 400 : 200, { result, boardId: board.boardId, catalog: board.catalog() })
+    return json(response, result === "invalid" ? 400 : 200, { result, ...boardSnapshot() })
 }
 
 const boothPrefix = "/secret-ballot"

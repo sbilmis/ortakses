@@ -8,7 +8,7 @@ const seededTitles = {
 }
 let turkish = location.hash !== "#en"
 const directSupport = document.body.dataset.directSupport === "on"
-let state, busy = false, message = "", pollSequence = 0
+let state, round, busy = false, message = "", pollSequence = 0
 const messages = {
     accepted: ["Support recorded.", "Desteğiniz kaydedildi."],
     duplicate: ["This browser has already supported this proposal.", "Bu tarayıcıdan bu talebe daha önce destek verildi."],
@@ -43,25 +43,42 @@ function render() {
         article.querySelector("h3").textContent = titleOf(item)
         article.querySelector(".category").textContent = [...get("proposal-category").options].find(option => option.value === item.category)?.textContent || ""
         article.querySelector(".reason").textContent = item.description
-        article.querySelector(".count b").textContent = item.count
-        article.querySelector(".unit").textContent = pending ? choose("of 11 supporters", "/ 11 destek") : choose("recorded support", "kayıtlı destek")
-        if (pending) article.querySelector(".deadline").textContent = choose("Last day to support · ", "Son destek günü · ") + item.expiresOn + " (UTC)"
+        if (directSupport) {
+            article.querySelector(".count b").textContent = item.count
+            article.querySelector(".unit").textContent = pending ? choose("of 11 supporters", "/ 11 destek") : choose("recorded support", "kayıtlı destek")
+        } else {
+            article.querySelector(".count").remove()
+        }
+        if (pending) article.querySelector(".deadline").textContent = choose("Expiry date · ", "Son tarih · ") + item.expiresOn + " (UTC)"
         const button = article.querySelector("button")
         button.dataset.proposal = item.id
         button.disabled = busy
         button.textContent = choose("Support", "Destekle")
         if (!directSupport) button.remove()
         if (pending) candidates.push(article)
-        else { proposals.push(article); ranks.push(item) }
+        else { proposals.push(article); if (directSupport) ranks.push({ title: titleOf(item), count: item.count }) }
     }
     get("proposal-list").replaceChildren(...proposals)
     get("candidate-list").replaceChildren(...candidates)
     get("no-candidates").hidden = candidates.length > 0
+    if (booth) {
+        const phases = {
+            setup: choose("The encrypted round is being prepared.", "Şifreli oylama hazırlanıyor."),
+            open: choose("Voting is open. Totals are hidden until the tally is released.", "Oylama açık. Sayım yayımlanana kadar destek sayıları gizlidir."),
+            closed: choose("Voting has closed. The tally is awaiting release.", "Oylama kapandı. Sayımın yayımlanması bekleniyor."),
+            suppressed: choose("Participation was below the publication threshold.", "Katılım, sonuçları yayımlama eşiğinin altında kaldı."),
+            published: choose("Final totals from the encrypted ballots.", "Şifreli pusulaların kesin sayım sonucu.")
+        }
+        get("round-status").textContent = phases[round?.phase] || choose("Round status is unavailable.", "Oylama bilgisi alınamadı.")
+        if (round?.phase === "published") {
+            for (const [i, title] of round.options.entries()) ranks.push({ title, count: Number(round.totals[i]) })
+        }
+    }
     ranks.sort((a, b) => b.count - a.count)
     get("chart-bars").replaceChildren(...ranks.map(item => {
         const row = document.createElement("li"), label = document.createElement("span")
         const count = document.createElement("strong"), bar = document.createElement("meter")
-        label.textContent = titleOf(item)
+        label.textContent = item.title
         count.textContent = item.count
         bar.max = Math.max(1, ranks[0].count)
         bar.value = item.count
@@ -69,7 +86,7 @@ function render() {
         row.append(label, count, bar)
         return row
     }))
-    get("support-chart").hidden = !ranks.some(item => item.count)
+    get("support-chart").hidden = !booth && !ranks.some(item => item.count)
     if (focused && !busy) document.querySelector('button[data-proposal="' + CSS.escape(focused) + '"]')?.focus({ preventScroll: true })
 }
 
@@ -103,11 +120,16 @@ async function refresh() {
     if (busy || (state && document.hidden)) return
     const sequence = ++pollSequence
     try {
-        const response = await fetch("api/board", network)
+        const [response, currentRound] = await Promise.all([
+            fetch("api/board", network),
+            get("ballot-link") ? fetch("secret-ballot/api/round", network)
+                .then(reply => reply.ok ? reply.json() : null).catch(() => null) : null
+        ])
         if (!response.ok) throw new Error()
         const data = await response.json()
         if (sequence !== pollSequence) return
-        if (JSON.stringify(state) === JSON.stringify(data) && message !== "unavailable") return
+        if (JSON.stringify(state) === JSON.stringify(data) && JSON.stringify(round) === JSON.stringify(currentRound) && message !== "unavailable") return
+        round = currentRound
         state = data
         if (message === "unavailable") message = ""
     } catch {

@@ -7,6 +7,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createServer, request } from "node:http"
 import { createInterface } from "node:readline"
+import { DatabaseSync } from "node:sqlite"
+import { openSharedTrial } from "../src/shared-trial.mjs"
 import { randomBytes } from "node:crypto"
 import { starterCandidates } from "../practice/starter-candidates.mjs"
 
@@ -25,6 +27,11 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
     for (const name of ["shared.js", "shared.html", "practice.css"]) {
         await copyFile(new URL("../practice/" + name, import.meta.url), join(built, name))
     }
+    const historical = new DatabaseSync(join(root, "public-trial.sqlite"))
+    const oldBoard = openSharedTrial(historical, examples)
+    oldBoard.act("support", { boardId: oldBoard.boardId, proposal: "proposal-003", ticket: randomBytes(32).toString("hex") })
+    assert.equal(oldBoard.catalog().find(item => item.id === "proposal-003").count, 1)
+    historical.close()
     const privateDb = join(root, "board.sqlite")
     await writeFile(privateDb, "private database must never be opened")
     const hostname = "trial.example.org"
@@ -89,13 +96,17 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
     const { boardId, catalog } = JSON.parse((await visit("/api/board")).body)
     assert.deepEqual(catalog.filter(item => item.stage === "candidate").map(item => item.id).sort(),
         examples.map(item => item.id).sort())
-    assert.ok(catalog.every(item => item.count === 0))
+    assert.ok(catalog.every(item => !Object.hasOwn(item, "count")))
     const vote = { boardId, proposal: "proposal-003", ticket: randomBytes(32).toString("hex") }
     const headers = { "Content-Type": "application/json", Origin: "http://" + hostname }
     assert.equal((await visit("/api/support", headers, vote)).status, 410)
     headers.Origin = "https://" + hostname
+    const candidate = await visit("/api/candidates", headers, { boardId, ticket: randomBytes(32).toString("hex"),
+        draft: { title: "A fictional candidate", description: "", category: "other" } })
+    assert.equal(JSON.parse(candidate.body).result, "created")
+    assert.ok(JSON.parse(candidate.body).catalog.every(item => !Object.hasOwn(item, "count")))
     const votes = await Promise.all([visit("/api/support", headers, vote), visit("/api/support", headers, vote)])
     assert.deepEqual(votes.map(response => response.status), [410, 410])
-    assert.ok(JSON.parse((await visit("/api/board")).body).catalog.every(item => item.count === 0))
+    assert.ok(JSON.parse((await visit("/api/board")).body).catalog.every(item => !Object.hasOwn(item, "count")))
     assert.equal(await readFile(privateDb, "utf8"), "private database must never be opened")
 })
