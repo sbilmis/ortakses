@@ -1,6 +1,6 @@
-import { randomUUID } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import { installBoard, nextMonth, withActiveBoard } from "./candidates.mjs"
-import { readCatalog, recordCandidate, recordSupport } from "./board-store.mjs"
+import { addSupport, readCatalog, recordCandidate, recordSupport } from "./board-store.mjs"
 import { proposalId, starterProposals, validDraft } from "./protocol.mjs"
 import { hasKeys } from "./fields.mjs"
 import { transaction } from "./transaction.mjs"
@@ -50,5 +50,34 @@ export function openSharedTrial(db, examples, clock = () => new Date()) {
                 ...item, ...(translations.has(item.id) ? { titleTr: translations.get(item.id) } : {})
             })))
         }
+    }
+}
+
+// Install only on the one-click board. Existing active tickets begin at revision 1.
+export function reversibleSupport(db, boardId, clock = () => new Date()) {
+    db.exec("CREATE TABLE IF NOT EXISTS support_revisions (digest TEXT PRIMARY KEY, revision INTEGER NOT NULL CHECK(revision >= 2)) STRICT, WITHOUT ROWID")
+    return input => {
+        const fields = ["boardId", "proposal", "ticket"]
+        const legacy = hasKeys(input, fields)
+        if ((!legacy && !hasKeys(input, [...fields, "intent", "revision"])) || input.boardId !== boardId
+            || typeof input.proposal !== "string" || typeof input.ticket !== "string" || !/^[0-9a-f]{64}$/.test(input.ticket)) return { result: "invalid" }
+        const { proposal, ticket, intent = "support", revision = 0 } = input
+        if (!["support", "withdraw"].includes(intent) || !Number.isSafeInteger(revision) || revision < 0) return { result: "invalid" }
+        const digest = createHash("sha256").update(JSON.stringify([proposal, ticket])).digest("hex")
+        return withActiveBoard(db, clock, () => {
+            const supported = Boolean(db.prepare("SELECT 1 FROM supports WHERE proposal=? AND nullifier=?").get(proposal, ticket))
+            const current = db.prepare("SELECT revision FROM support_revisions WHERE digest=?").get(digest)?.revision ?? Number(supported)
+            if (supported === (intent === "support")) return { result: supported ? "duplicate" : "withdrawn", revision: current }
+            if (current !== revision) return { result: "changed", revision: current }
+            if (intent === "support") {
+                const result = addSupport(db, proposal, ticket, publicStarters)
+                if (result !== "accepted") return { result }
+            } else {
+                db.prepare("DELETE FROM supports WHERE proposal=? AND nullifier=?").run(proposal, ticket)
+            }
+            const next = current + 1
+            if (next >= 2) db.prepare("INSERT INTO support_revisions VALUES (?,?) ON CONFLICT(digest) DO UPDATE SET revision=excluded.revision").run(digest, next)
+            return { result: supported ? "withdrawn" : "accepted", revision: next }
+        })
     }
 }

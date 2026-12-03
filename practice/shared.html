@@ -17,7 +17,7 @@
 <!-- public-board -->
 <p data-en="Support a request or add one of your own. You won’t be asked for your name.">Bir talebi destekleyin ya da kendi talebinizi ekleyin. Adınız sorulmaz.</p>
 <!-- round-only --><!-- ballot-link --><p><a id="ballot-link" href="/secret-ballot/" data-en="Vote">Oy ver</a></p><!-- /ballot-link --><!-- /round-only -->
-<!-- one-click --><details><summary data-en="About voting">Oy verme hakkında</summary><p data-en="Each browser profile can support a request once. The server reads your choice to update the shared totals. Membership is not checked.">Her tarayıcı profili bir talebi bir kez destekleyebilir. Sunucu ortak sayımı güncellemek için tercihinizi okur. Bu denemede üyelik kontrolü yapılmaz.</p></details><!-- /one-click -->
+<!-- one-click --><details><summary data-en="About voting">Oy verme hakkında</summary><p data-en="Each browser profile counts once per request. Use the same browser to withdraw your support. The server reads your choice to update the shared totals. Membership is not checked.">Her tarayıcı profilinden bir talep için tek destek sayılır. Desteğinizi aynı tarayıcıdan geri alabilirsiniz. Sunucu ortak sayımı güncellemek için tercihinizi okur. Bu denemede üyelik kontrolü yapılmaz.</p></details><!-- /one-click -->
 <!-- /public-board -->
 <!-- private-support -->
 <p data-en="Browse proposals and add a fictional request for discussion.">Önerilere göz atabilir ve tartışmaya açmak için kurgusal bir talep ekleyebilirsiniz.</p>
@@ -76,6 +76,6 @@
 <section class="support-chart" id="support-chart" hidden><h2 data-en="Support by proposal">Önerilere verilen destek</h2><!-- public-board --><p id="round-status" role="status"></p><!-- /public-board --><ul id="chart-bars"></ul></section>
 <template id="card"><article><div><p class="category note"></p><h3 dir="auto"></h3><p class="reason" dir="auto"></p>
 <span class="count"><b></b> <span class="unit"></span></span><p class="deadline note"></p></div>
-<button type="button" data-action="support"></button></article></template>
+<div class="support-action"><span class="supported-label" hidden></span><button type="button" data-action="support"></button></div></article></template>
 <noscript>Ortak panoyu yüklemek için JavaScript’i etkinleştirin. <span lang="en">Enable JavaScript to load the shared board.</span></noscript>
 </main></body></html>

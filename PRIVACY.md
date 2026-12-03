@@ -44,3 +44,5 @@ Expired or moderated candidates lose their active text and support rows. The rem
 Secret ballot mode retains a round-scoped public credential and ciphertext per accepted ballot. It has no per-proposal voting request, plaintext selection, member secret or trustee key in its database. Participation can remain observable. [Trust assumptions and independent roles](secret-ballot/README.md)
 
 The optional single-host trial stores both decryption keys and three fictional voter credentials in a private host directory outside the collector. A host administrator or a backup containing those keys can recover individual choices. Participants see this disclosure before submission.
+
+A withdrawal on the one-click board removes the active support row. A digest of the per-proposal ticket and proposal ID retains the latest revision to reject stale requests. Clearing site data can prevent the browser from withdrawing a previous support. [Reversible support decision](docs/adr/0015-reversible-support.md)

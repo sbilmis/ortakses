@@ -5,7 +5,7 @@ import { mkdir, readFile, access } from "node:fs/promises"
 import { join } from "node:path"
 import { homedir } from "node:os"
 import { DatabaseSync } from "node:sqlite"
-import { openSharedTrial } from "../.practice-site/server/shared-trial.mjs"
+import { openSharedTrial, reversibleSupport } from "../.practice-site/server/shared-trial.mjs"
 
 const inContainer = process.argv.includes("--container")
 const publicTrial = process.argv.includes("--public-trial")
@@ -84,6 +84,7 @@ if (publicTrial && !oneClick) {
 if (!ballotPort) html.bytes = Buffer.from(html.bytes.toString("utf8").replace(/<!-- ballot-link -->[\s\S]*?<!-- \/ballot-link -->/g, ""))
 const db = new DatabaseSync(join(dataDirectory, oneClick ? "one-click.sqlite" : publicTrial ? "public-trial.sqlite" : "board.sqlite"))
 const board = openSharedTrial(db, JSON.parse(examples.toString("utf8")))
+const changeSupport = oneClick ? reversibleSupport(db, board.boardId) : null
 const sweep = setInterval(() => {
     try { board.sweep() }
     catch { process.stderr.write("Board maintenance deferred.\n") }
@@ -133,8 +134,11 @@ async function handleBoard(request, response) {
         input = JSON.parse(body.toString("utf8"))
     }
     catch { return json(response, 400, { result: "invalid" }) }
-    const result = board.act(sealed || request.url === "/api/support" ? "support" : "publish", input, { publicTrial })
-    if (sealed) return json(response, result === "invalid" ? 400 : 200, { result })
+    if (sealed) {
+        const receipt = changeSupport(input)
+        return json(response, receipt.result === "invalid" ? 400 : 200, receipt)
+    }
+    const result = board.act(request.url === "/api/support" ? "support" : "publish", input, { publicTrial })
     return json(response, result === "invalid" ? 400 : 200, { result, ...boardSnapshot() })
 }
 

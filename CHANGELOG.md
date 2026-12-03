@@ -2,6 +2,8 @@
 
 ## Unreleased · 2026-12-03
 
+- Added same-browser support withdrawal and re-support on the live board and Demo tab. A promoted proposal keeps its status after withdrawal.
+
 - Moved the Live board and Demo switch into the header, shortened the public invitation and placed the candidate rule in an expandable explanation.
 
 - Added a fresh persistent one-click board with browser-encrypted support requests and kept sample counts on a separate Demo tab.

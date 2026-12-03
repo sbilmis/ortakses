@@ -22,7 +22,7 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
         await copyFile(new URL("../scripts/" + name, import.meta.url), join(root, "scripts", name))
     }
     const boardModule = new URL("../src/shared-trial.mjs", import.meta.url)
-    await writeFile(join(built, "server/shared-trial.mjs"), "export {openSharedTrial} from " + JSON.stringify(boardModule.href))
+    await writeFile(join(built, "server/shared-trial.mjs"), "export {openSharedTrial, reversibleSupport} from " + JSON.stringify(boardModule.href))
     const examples = starterCandidates()
     await writeFile(join(built, "candidates.json"), JSON.stringify(examples))
     await writeFile(join(built, "private-candidates.json"), "private fixture must never be parsed")
@@ -153,5 +153,31 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
     assert.notEqual(restored.publicKey.n, fresh.publicKey.n)
     assert.equal(await support(fresh.publicKey, first), "invalid")
     assert.equal(await support(restored.publicKey, first), "duplicate")
+    const withdraw = { ...first, intent: "withdraw", revision: 1 }
+    const foreign = { ...withdraw, ticket: randomBytes(32).toString("hex") }
+    assert.equal(await support(restored.publicKey, foreign), "withdrawn")
+    assert.equal((await snapshot()).catalog[0].count, 1)
+    assert.deepEqual(await Promise.all([support(restored.publicKey, withdraw), support(restored.publicKey, withdraw)]), ["withdrawn", "withdrawn"])
+    assert.equal((await snapshot()).catalog[0].count, 0)
+    assert.equal(await support(restored.publicKey, first), "changed")
+    await server.stop()
+    server = await launch("--one-click")
+    const afterUndo = await snapshot()
+    assert.equal(afterUndo.catalog[0].count, 0)
+    const reapply = { ...first, intent: "support", revision: 2 }
+    assert.equal(await support(afterUndo.publicKey, reapply), "accepted")
+    assert.equal(await support(afterUndo.publicKey, withdraw), "changed")
+    assert.equal((await snapshot()).catalog[0].count, 1)
+
+    const candidateId = afterUndo.catalog.find(item => item.stage === "candidate").id
+    const eleventh = { ...first, proposal: candidateId }
+    for (let i = 0; i < 10; i++) {
+        assert.equal(await support(afterUndo.publicKey, { ...eleventh, ticket: randomBytes(32).toString("hex") }), "accepted")
+    }
+    assert.equal(await support(afterUndo.publicKey, eleventh), "accepted")
+    assert.equal(await support(afterUndo.publicKey, { ...eleventh, intent: "withdraw", revision: 1 }), "withdrawn")
+    const promoted = (await snapshot()).catalog.find(item => item.id === candidateId)
+    assert.equal(promoted.count, 10)
+    assert.equal(promoted.stage, "proposal")
 
 })

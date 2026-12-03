@@ -110,3 +110,7 @@ article .reason { white-space: pre-wrap; margin: 4px 0; }
 .candidate-rule { margin-top: 6px; padding-top: 0; border: 0; }
 .candidate-rule summary { width: fit-content; color: var(--green); font-size: .9rem; }
 .candidate-rule p { max-width: 60ch; }
+
+.support-action { display: grid; justify-items: end; gap: 3px; flex-shrink: 0; }
+.supported-label { font-size: .8rem; color: #435c50; }
+.supported-label:not([hidden]) + button { text-decoration: underline; text-underline-offset: 3px; }

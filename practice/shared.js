@@ -9,16 +9,22 @@ const seededTitles = {
 let turkish = location.hash !== "#en"
 const sealedSupport = document.body.dataset.directSupport === "sealed"
 const directSupport = sealedSupport || document.body.dataset.directSupport === "on"
-const confirmations = new Set()
+const confirmationVersions = new Map()
 function confirmationKey(proposal) { return "ortakses/confirmed/" + state.boardId + "/" + proposal }
-function hasSupported(proposal) {
+function supportVersion(proposal) {
     const key = confirmationKey(proposal)
-    if (confirmations.has(key)) return true
-    try { return localStorage.getItem(key) === "1" } catch { return false }
+    let version = confirmationVersions.get(key) || 0
+    try {
+        const saved = Number(localStorage.getItem(key))
+        if (Number.isSafeInteger(saved)) version = Math.max(saved, version)
+    } catch { /* The server also returns the current revision on retry. */ }
+    return version
 }
 let state, round, busy = false, message = "", pollSequence = 0
 const messages = {
     accepted: ["Support recorded.", "Desteğiniz kaydedildi."],
+    withdrawn: ["Your support was withdrawn.", "Desteğiniz geri alındı."],
+    changed: ["This support changed. Check its current state before trying again.", "Destek durumu değişti. Tekrar denemeden önce güncel durumu kontrol edin."],
     duplicate: ["This browser has already supported this proposal.", "Bu tarayıcıdan bu talebe daha önce destek verildi."],
     created: ["Your candidate is now on the shared board.", "Aday talebiniz ortak panoya eklendi."],
     exists: ["This request is already on the board.", "Bu talep zaten panoda."],
@@ -61,9 +67,15 @@ function render() {
         if (pending) article.querySelector(".deadline").textContent = choose("Expiry date · ", "Son tarih · ") + item.expiresOn + " (UTC)"
         const button = article.querySelector("button")
         button.dataset.proposal = item.id
-        const confirmed = sealedSupport && hasSupported(item.id)
-        button.disabled = busy || confirmed
-        button.textContent = confirmed ? choose("Supported", "Desteklendi") : choose("Support", "Destekle")
+        const revision = sealedSupport ? supportVersion(item.id) : 0
+        const confirmed = revision % 2 === 1
+        button.disabled = busy
+        button.dataset.revision = revision
+        button.textContent = confirmed ? choose("Undo support", "Desteği geri al") : choose("Support", "Destekle")
+        button.setAttribute("aria-label", button.textContent + " · " + titleOf(item))
+        const label = article.querySelector(".supported-label")
+        label.hidden = !confirmed
+        label.textContent = choose("Supported", "Desteklendi")
         if (!directSupport) button.remove()
         if (pending) candidates.push(article)
         else { proposals.push(article); if (directSupport) ranks.push({ title: titleOf(item), count: item.count }) }
@@ -169,10 +181,13 @@ async function submit(path, scope, payload) {
         if (!response.ok && data.result !== "invalid") throw new Error()
         message = Object.hasOwn(messages, data.result) ? data.result : "uncertain"
         if (data.catalog) state = { boardId: data.boardId, catalog: data.catalog, publicKey: data.publicKey }
-        if (sealed && ["accepted", "duplicate"].includes(message)) {
+        if (sealed && Number.isSafeInteger(data.revision) && data.revision >= 0) {
             const key = confirmationKey(payload.proposal)
-            confirmations.add(key)
-            try { localStorage.setItem(key, "1") } catch { /* Duplicate protection uses the IndexedDB ticket. */ }
+            const local = supportVersion(payload.proposal)
+            if (local === payload.revision || data.revision > local) {
+                confirmationVersions.set(key, data.revision)
+                try { localStorage.setItem(key, String(data.revision)) } catch { /* Keep the receipt in this tab. */ }
+            }
         }
         if (message === "created") {
             get("proposal-form").reset()
@@ -182,8 +197,12 @@ async function submit(path, scope, payload) {
     finally { busy = false; render(); if (sealedSupport) await refresh() }
 }
 for (const section of ["proposal-list", "candidate-list"]) get(section).onclick = event => {
-    const proposal = event.target.closest("button[data-proposal]")?.dataset.proposal
-    if (directSupport && proposal) submit("support", "support/" + proposal, { proposal })
+    const button = event.target.closest("button[data-proposal]")
+    if (!directSupport || !button) return
+    const { proposal } = button.dataset
+    const revision = Number(button.dataset.revision)
+    const payload = sealedSupport ? { proposal, revision, intent: revision % 2 ? "withdraw" : "support" } : { proposal }
+    submit("support", "support/" + proposal, payload)
 }
 function toggleForm(open) {
     get("proposal-form").hidden = !open
@@ -205,6 +224,9 @@ window.addEventListener("hashchange", () => {
 get("retry").onclick = refresh
 document.addEventListener("visibilitychange", refresh)
 window.addEventListener("pageshow", event => { if (event.persisted) refresh() })
+window.addEventListener("storage", event => {
+    if (sealedSupport && event.key?.startsWith("ortakses/confirmed/")) { render(); refresh() }
+})
 window.addEventListener("focus", refresh)
 setInterval(refresh, 15000)
 render()

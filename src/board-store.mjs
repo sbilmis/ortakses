@@ -23,20 +23,23 @@ export function readCatalog(db, starters = starterProposals) {
 }
 
 export function recordSupport(db, proposal, spend, clock, starters = starterProposals) {
-    return withActiveBoard(db, clock, () => {
-        // A moderator, expiration, or another support can win while the proof is being verified.
-        const seeded = starters.some(item => item.id === proposal)
-        const row = !seeded && db.prepare("SELECT expires_on FROM member_proposals WHERE id = ?").get(proposal)
-        if (!seeded && !row) return "invalid"
-        const result = db.prepare("INSERT INTO supports VALUES (?, ?) ON CONFLICT(proposal, nullifier) DO NOTHING")
-            .run(proposal, spend)
-        if (!result.changes) return "duplicate"
-        if (row?.expires_on) {
-            db.prepare(`
-                UPDATE member_proposals SET expires_on = NULL WHERE id = ?
-                AND (SELECT count(*) FROM supports WHERE proposal = ?) >= ?
-            `).run(proposal, proposal, promotionThreshold)
-        }
-        return "accepted"
-    })
+    return withActiveBoard(db, clock, () => addSupport(db, proposal, spend, starters))
+}
+
+// The caller holds the active-board write transaction.
+export function addSupport(db, proposal, spend, starters) {
+    // A moderator, expiration, or another support can win while the proof is being verified.
+    const seeded = starters.some(item => item.id === proposal)
+    const row = !seeded && db.prepare("SELECT expires_on FROM member_proposals WHERE id = ?").get(proposal)
+    if (!seeded && !row) return "invalid"
+    const result = db.prepare("INSERT INTO supports VALUES (?, ?) ON CONFLICT(proposal, nullifier) DO NOTHING")
+        .run(proposal, spend)
+    if (!result.changes) return "duplicate"
+    if (row?.expires_on) {
+        db.prepare(`
+            UPDATE member_proposals SET expires_on = NULL WHERE id = ?
+            AND (SELECT count(*) FROM supports WHERE proposal = ?) >= ?
+        `).run(proposal, proposal, promotionThreshold)
+    }
+    return "accepted"
 }

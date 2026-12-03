@@ -68,3 +68,5 @@ The public catalog and its mutation replies omit historical plaintext totals. Th
 In concept mode the browser keeps simulated actions in page memory. The static handler exposes no submission routes. The host and edge can still observe page visits. Existing operator databases and their backups retain their original access requirements. [Concept page decision](docs/adr/0013-static-concept.md)
 
 In the one-click trial, the browser encrypts a support under the voting host’s current public key. The host reads the choice. The edge sees the visit and ciphertext and may infer choices from live totals or alter the delivered client. Shared counts are unverified, with repeat protection per browser profile. [One-click trial decision](docs/adr/0014-one-click-board.md)
+
+One-click support and withdrawal require the same per-proposal bearer ticket. A stolen ticket permits both actions. The server checks the last confirmed revision under its write lock so replaying an earlier intent cannot undo a later choice. [Reversible support decision](docs/adr/0015-reversible-support.md)

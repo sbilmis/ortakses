@@ -59,3 +59,7 @@ input { width: 100%; font: inherit; margin: 6px 0 12px; padding: 8px; }
     .board-tabs:not([hidden]) { order: 1; flex-basis: 100%; margin-top: 8px; }
     .board-tabs a { flex: 1; }
 }
+
+.support-action { display: grid; justify-items: end; gap: 3px; flex-shrink: 0; }
+.supported-label { font-size: .8rem; color: #435c50; }
+.supported-label:not([hidden]) + button { text-decoration: underline; text-underline-offset: 3px; }
