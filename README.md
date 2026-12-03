@@ -1,5 +1,13 @@
 # OrtakSes
 
+## Share the idea
+
+Open [the concept page](concept/index.html) in a browser, or copy the entire `concept/` directory to a static website. It contains its own HTML, CSS and JavaScript. Turkish is the default and `#en` selects English. Support clicks and new candidate text exist only in the current tab. All initial counts are fictional. Refresh restores the examples.
+
+On the existing native loopback host, `--concept-only` selects the same page. A `concept-only` marker in the public data directory also selects it on restart for a `--public-trial` deployment. The static handler serves three files and closes the shared vote, candidate and ballot APIs. Data from earlier backend trials remains in the SQLite files and container volume. A normal shutdown preserves those files. Restart the host services to restore access. The local moderation command and its reason codes apply to a shared deployment. A concept visitor's text is visible only in their own tab.
+
+
+
 OrtakSes is an open-source project for employees to raise and support collective proposals anonymously. The current deliverable is a local cryptographic proof of concept. Twelve synthetic members can enroll, prove eligibility, submit anonymous proposals and support proposals without sending a member identifier to the participation service.
 
 **Phase 1 is runnable locally.** A trusted local harness simulates ticket delivery, independent clients and operator provisioning on one machine. Use synthetic data only. Live identity providers, published aggregate results, authenticated staff moderation, a shared employee-facing browser interface and independently operated services belong to later phases.

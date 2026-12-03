@@ -20,3 +20,11 @@ scripts/**
 !scripts/build-practice.mjs
 !scripts/serve-practice.mjs
 !scripts/artifacts.mjs
+
+!scripts/serve-shared-trial.mjs
+!scripts/serve-concept.mjs
+!concept/
+concept/**
+!concept/index.html
+!concept/board.css
+!concept/board.js

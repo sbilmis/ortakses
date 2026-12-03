@@ -18,7 +18,9 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
     const built = join(root, ".practice-site")
     await mkdir(join(built, "server"), { recursive: true })
     await mkdir(join(root, "scripts"))
-    await copyFile(new URL("../scripts/serve-practice.mjs", import.meta.url), join(root, "scripts/serve-practice.mjs"))
+    for (const name of ["serve-practice.mjs", "serve-shared-trial.mjs"]) {
+        await copyFile(new URL("../scripts/" + name, import.meta.url), join(root, "scripts", name))
+    }
     const boardModule = new URL("../src/shared-trial.mjs", import.meta.url)
     await writeFile(join(built, "server/shared-trial.mjs"), "export {openSharedTrial} from " + JSON.stringify(boardModule.href))
     const examples = starterCandidates()

@@ -11,7 +11,8 @@ RUN npm run artifacts && npm run practice:build
 
 FROM base AS practice
 COPY --from=build /app/.practice-site/ .practice-site/
-COPY scripts/serve-practice.mjs scripts/serve-practice.mjs
+COPY scripts/serve-practice.mjs scripts/serve-shared-trial.mjs scripts/serve-concept.mjs scripts/
+COPY concept/ concept/
 COPY LICENSE ./
 RUN mkdir -p /var/lib/ortakses && chown node:node /var/lib/ortakses
 ENV ORTAKSES_DATA_DIR=/var/lib/ortakses

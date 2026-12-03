@@ -64,3 +64,5 @@ The hosted fictional rehearsal places both trustee keys and three simulated vote
 In the opt-in single-host rehearsal, the host also controls the simulated organizer. It can decrypt individual ballots and impersonate all three fictional voters. The public booth discloses this custody arrangement. [Host-held rehearsal decision](docs/adr/0011-host-held-fictional-keys.md)
 
 The public catalog and its mutation replies omit historical plaintext totals. The chart reads only the collector’s published aggregate. While voting is open, refreshing the board reveals no per-option changes. A rollback copy of historical plaintext submissions still requires protection. [Public results decision](docs/adr/0012-public-round-results.md)
+
+In concept mode the browser keeps simulated actions in page memory. The static handler exposes no submission routes. The host and edge can still observe page visits. Existing operator databases and their backups retain their original access requirements. [Concept page decision](docs/adr/0013-static-concept.md)

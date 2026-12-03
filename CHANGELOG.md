@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased · 2026-12-01
+## Unreleased · 2026-12-03
+
+- Added a standalone Turkish and English concept page with sample votes, one-click support and tab-local candidate requests. The public concept mode never opens the board database or forwards ballots.
+
+## 2026-12-01
 
 - Simplified the public invitation and replaced the maintenance calendar with a vegetarian cafeteria proposal for new fictional ballots.
 
