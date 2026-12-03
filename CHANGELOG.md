@@ -2,6 +2,8 @@
 
 ## Unreleased · 2026-12-03
 
+- Moved the Live board and Demo switch into the header, shortened the public invitation and placed the candidate rule in an expandable explanation.
+
 - Added a fresh persistent one-click board with browser-encrypted support requests and kept sample counts on a separate Demo tab.
 
 - Added a standalone Turkish and English concept page with sample votes, one-click support and tab-local candidate requests. The public concept mode never opens the board database or forwards ballots.

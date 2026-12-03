@@ -80,7 +80,7 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
     assert.match(home.body, /<html lang="tr">/)
     assert.match(home.body, /data-direct-support="off"/)
     assert.doesNotMatch(home.body, /selecting Support tells the server/)
-    assert.match(home.body, /Oy verirken adınız sorulmaz/)
+    assert.match(home.body, /Bir talebi destekleyin ya da kendi talebinizi ekleyin/)
     assert.doesNotMatch(home.body, /Cloudflare|In the proposed union version|trustees|Set up and test a secret ballot/i)
     assert.match(home.headers["x-robots-tag"], /noindex/)
     for (const path of ["/practice.html", "/round.js", "/candidates.json", "/private-candidates.json", "/board.sqlite"]) {
