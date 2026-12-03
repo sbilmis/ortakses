@@ -10,11 +10,13 @@
 <body data-direct-support="off">
 <header><div class="bar"><span class="brand">Ortak<span>Ses</span></span><button id="language" lang="en" type="button">English</button></div></header>
 <main>
+<!-- one-click --><nav class="board-tabs" aria-label="Pano"><a href="/" aria-current="page" data-en="Live board">Canlı pano</a><a href="/demo/" id="demo-tab">Demo</a></nav><!-- /one-click -->
 <section class="intro">
 <h1 data-en="Shared request board">Ortak talep panosu</h1>
 <!-- public-board -->
 <p data-en="Vote without giving your name. You’re welcome to share an idea or concern by adding a request.">Oy verirken adınız sorulmaz. Öneri ve görüşlerinizi aday talep ekleyerek paylaşabilirsiniz.</p>
-<!-- ballot-link --><p><a id="ballot-link" href="/secret-ballot/" data-en="Vote">Oy ver</a></p><!-- /ballot-link -->
+<!-- round-only --><!-- ballot-link --><p><a id="ballot-link" href="/secret-ballot/" data-en="Vote">Oy ver</a></p><!-- /ballot-link --><!-- /round-only -->
+<!-- one-click --><details><summary data-en="About voting">Oy verme hakkında</summary><p data-en="Each browser profile can support a request once. The server reads your choice to update the shared totals. Membership is not checked.">Her tarayıcı profili bir talebi bir kez destekleyebilir. Sunucu ortak sayımı güncellemek için tercihinizi okur. Bu denemede üyelik kontrolü yapılmaz.</p></details><!-- /one-click -->
 <!-- /public-board -->
 <!-- private-support -->
 <p data-en="Browse proposals and add a fictional request for discussion.">Önerilere göz atabilir ve tartışmaya açmak için kurgusal bir talep ekleyebilirsiniz.</p>
@@ -42,7 +44,8 @@
 <p class="note" data-en="A candidate becomes a proposal at 11 supporters. Candidates that fall short expire after one month.">Bir aday talep 11 destek aldığında Öneriler bölümüne taşınır. Bir ay içinde yeterli destek almayan talepler kaldırılır.</p>
 <!-- /private-support -->
 <!-- public-board -->
-<p class="note" data-en="Candidates are open for discussion. Only proposals on the fixed ballot can receive votes in this round.">Aday talepler tartışmaya açıktır. Bu turda yalnızca pusulada yer alan önerilere oy verilebilir.</p>
+<!-- round-only --><p class="note" data-en="Candidates are open for discussion. Only proposals on the fixed ballot can receive votes in this round.">Aday talepler tartışmaya açıktır. Bu turda yalnızca pusulada yer alan önerilere oy verilebilir.</p><!-- /round-only -->
+<!-- one-click --><p class="note" data-en="A request moves to Proposals at 11 supporters. Candidates expire after one month.">Bir aday talep 11 desteğe ulaştığında önerilere taşınır. Yeterli destek almayan aday talepler bir ay sonra kaldırılır.</p><!-- /one-click -->
 <!-- /public-board -->
 <form id="proposal-form" hidden>
 <p class="note" data-en="Each browser profile can submit one candidate. Use a fictional example and leave out names or identifying details.">Her tarayıcı profili bir aday talep ekleyebilir. Yalnızca kurgusal örnekler kullanın. Ad veya tanınmanızı sağlayacak ayrıntılar yazmayın.</p>

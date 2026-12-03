@@ -76,3 +76,7 @@ article .reason { white-space: pre-wrap; margin: 4px 0; }
 .secret-round-note h2 { font-size: 18px; }
 .secret-round-note p { margin: 5px 0 8px; }
 .secret-round-note a { color: var(--green); text-underline-offset: 3px; }
+
+.board-tabs:not([hidden]) { display: flex; gap: 20px; margin-block: 18px; }
+.board-tabs a { color: #245b49; padding: 4px 0; text-underline-offset: 4px; }
+.board-tabs a[aria-current] { font-weight: 700; text-decoration: none; border-bottom: 2px solid; }

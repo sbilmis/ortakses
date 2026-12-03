@@ -66,3 +66,5 @@ In the opt-in single-host rehearsal, the host also controls the simulated organi
 The public catalog and its mutation replies omit historical plaintext totals. The chart reads only the collector’s published aggregate. While voting is open, refreshing the board reveals no per-option changes. A rollback copy of historical plaintext submissions still requires protection. [Public results decision](docs/adr/0012-public-round-results.md)
 
 In concept mode the browser keeps simulated actions in page memory. The static handler exposes no submission routes. The host and edge can still observe page visits. Existing operator databases and their backups retain their original access requirements. [Concept page decision](docs/adr/0013-static-concept.md)
+
+In the one-click trial, the browser encrypts a support under the voting host’s current public key. The host reads the choice. The edge sees the visit and ciphertext and may infer choices from live totals or alter the delivered client. Shared counts are unverified, with repeat protection per browser profile. [One-click trial decision](docs/adr/0014-one-click-board.md)

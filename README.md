@@ -2,6 +2,8 @@
 
 ## Share the idea
 
+For a shared one-click trial, start the native public listener with `--public-trial --one-click`, or select it with a `one-click` marker in the public data directory and disable the `concept-only` marker. The main page starts with zero supports in a dedicated `one-click.sqlite`. The Demo tab at `/demo/` runs the standalone example. Votes and drafts on the demo stay in the tab. A shared support is encrypted by the browser and opened by the voting host for counting. Each browser profile can support each request once while it retains its local ticket. Live totals allow timing inferences. [One-click trial design](docs/adr/0014-one-click-board.md)
+
 Open [the concept page](concept/index.html) in a browser, or copy the entire `concept/` directory to a static website. It contains its own HTML, CSS and JavaScript. Turkish is the default and `#en` selects English. Support clicks and new candidate text exist only in the current tab. All initial counts are fictional. Refresh restores the examples.
 
 On the existing native loopback host, `--concept-only` selects the same page. A `concept-only` marker in the public data directory also selects it on restart for a `--public-trial` deployment. The static handler serves three files and closes the shared vote, candidate and ballot APIs. Data from earlier backend trials remains in the SQLite files and container volume. A normal shutdown preserves those files. Restart the host services to restore access. The local moderation command and its reason codes apply to a shared deployment. A concept visitor's text is visible only in their own tab.

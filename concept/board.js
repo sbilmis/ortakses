@@ -35,6 +35,10 @@ function translate() {
     english = location.hash === "#en"
     document.documentElement.lang = english ? "en" : "tr"
     document.title = english ? "OrtakSes · Demo board" : "OrtakSes · Örnek talep panosu"
+    if (location.pathname === "/demo/") {
+        get("board-tabs").hidden = false
+        get("live-tab").hash = english ? "en" : ""
+    }
     get("language").textContent = english ? "Türkçe" : "English"
     get("language").lang = english ? "tr" : "en"
     get("language").hash = english ? "tr" : "en"

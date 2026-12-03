@@ -1,6 +1,7 @@
 // The shared trial and isolated rehearsal share a host, but only the trial uses this database.
 import { createServer, request as localRequest } from "node:http"
-import { mkdir, readFile } from "node:fs/promises"
+import { webcrypto } from "node:crypto"
+import { mkdir, readFile, access } from "node:fs/promises"
 import { join } from "node:path"
 import { homedir } from "node:os"
 import { DatabaseSync } from "node:sqlite"
@@ -32,12 +33,6 @@ if (!publicTrial) Object.assign(files, rehearsalFiles)
 for (const [name, type] of Object.entries(files)) {
     data.set("/" + name, { type, bytes: await readFile(new URL(name, directory)) })
 }
-const html = data.get("/shared.html")
-const hiddenSection = publicTrial ? "private-support" : "public-board"
-const modeBlock = new RegExp("<!-- " + hiddenSection + " -->[\\s\\S]*?<!-- /" + hiddenSection + " -->", "g")
-html.bytes = Buffer.from(html.bytes.toString("utf8").replace(modeBlock, "").replace(
-    'data-direct-support="off"', publicTrial ? 'data-direct-support="off"' : 'data-direct-support="on"'
-))
 // Optional private preview fixture mounted by the operator outside source control.
 let examples = await readFile(new URL("candidates.json", directory))
 if (!publicTrial) {
@@ -51,9 +46,31 @@ const dataDirectory = publicTrial
     ? process.env.ORTAKSES_PUBLIC_DATA_DIR || join(storageRoot, "public-trial")
     : process.env.ORTAKSES_DATA_DIR || join(storageRoot, "shared-trial")
 await mkdir(dataDirectory, { recursive: true, mode: 0o700 })
+let oneClick = publicTrial && process.argv.includes("--one-click")
+if (publicTrial && !oneClick) {
+    try { await access(join(dataDirectory, "one-click")); oneClick = true }
+    catch (error) { if (error.code !== "ENOENT") throw error }
+}
+const keys = oneClick ? await webcrypto.subtle.generateKey({ name: "RSA-OAEP", hash: "SHA-256",
+    modulusLength: 3072, publicExponent: new Uint8Array([1, 0, 1]) }, false, ["encrypt", "decrypt"]) : null
+const publicKey = keys ? await webcrypto.subtle.exportKey("jwk", keys.publicKey) : null
+const html = data.get("/shared.html")
+const hiddenSection = publicTrial ? "private-support" : "public-board"
+const modeBlock = new RegExp("<!-- " + hiddenSection + " -->[\\s\\S]*?<!-- /" + hiddenSection + " -->", "g")
+html.bytes = Buffer.from(html.bytes.toString("utf8").replace(modeBlock, "").replace(
+    'data-direct-support="off"', oneClick ? 'data-direct-support="sealed"' : publicTrial ? 'data-direct-support="off"' : 'data-direct-support="on"'
+))
+const hiddenVoting = oneClick ? "round-only" : "one-click"
+html.bytes = Buffer.from(html.bytes.toString().replace(new RegExp("<!-- " + hiddenVoting + " -->[\\s\\S]*?<!-- /" + hiddenVoting + " -->", "g"), ""))
+if (oneClick) {
+    for (const [name, type] of [["index.html", "text/html"], ["board.js", "text/javascript"], ["board.css", "text/css"]]) {
+        const bytes = await readFile(new URL("../concept/" + name, import.meta.url))
+        data.set("/demo/" + (name === "index.html" ? "" : name), { type: type + "; charset=utf-8", bytes })
+    }
+}
 // Operators enable the collector by pinning its loopback port outside the public asset tree.
 let ballotPort = 0
-if (publicTrial) {
+if (publicTrial && !oneClick) {
     let portText = process.env.ORTAKSES_BALLOT_PORT
     if (!portText) {
         try { portText = (await readFile(join(dataDirectory, "ballot-port"), "utf8")).trim() }
@@ -65,7 +82,7 @@ if (publicTrial) {
     }
 }
 if (!ballotPort) html.bytes = Buffer.from(html.bytes.toString("utf8").replace(/<!-- ballot-link -->[\s\S]*?<!-- \/ballot-link -->/g, ""))
-const db = new DatabaseSync(join(dataDirectory, publicTrial ? "public-trial.sqlite" : "board.sqlite"))
+const db = new DatabaseSync(join(dataDirectory, oneClick ? "one-click.sqlite" : publicTrial ? "public-trial.sqlite" : "board.sqlite"))
 const board = openSharedTrial(db, JSON.parse(examples.toString("utf8")))
 const sweep = setInterval(() => {
     try { board.sweep() }
@@ -80,35 +97,44 @@ function json(response, code, value) {
 
 function boardSnapshot() {
     const catalog = board.catalog({ publicTrial })
-    if (publicTrial) {
+    if (publicTrial && !oneClick) {
         for (const item of catalog) delete item.count
     }
-    return { boardId: board.boardId, catalog }
+    return { boardId: board.boardId, catalog, ...(oneClick ? { publicKey } : {}) }
 }
 
 async function handleBoard(request, response) {
     if (request.url === "/api/board" && request.method === "GET") {
         return json(response, 200, boardSnapshot())
     }
-    if (request.method !== "POST" || !["/api/support", "/api/candidates"].includes(request.url)) {
+    const sealed = oneClick && request.url === "/api/support-sealed"
+    if (request.method !== "POST" || (!sealed && !["/api/support", "/api/candidates"].includes(request.url))) {
         return json(response, 405, { result: "invalid" })
     }
     if (publicTrial && request.url === "/api/support") return json(response, 410, { result: "voting-closed" })
     const host = request.headers.host
     const origins = publicTrial ? ["https://" + publicHost] : ["https://" + host, "http://" + host]
     if (!origins.includes(request.headers.origin)) return json(response, 403, { result: "invalid" })
-    if (request.headers["content-type"]?.split(";")[0] !== "application/json") return json(response, 415, { result: "invalid" })
+    if (request.headers["content-type"]?.split(";")[0] !== (sealed ? "application/octet-stream" : "application/json")) return json(response, 415, { result: "invalid" })
     const chunks = []
     let size = 0
     for await (const chunk of request) {
         size += chunk.length
-        if (size > 8192) return json(response, 413, { result: "invalid" })
+        if (size > (sealed ? 384 : 8192)) return json(response, 413, { result: "invalid" })
         chunks.push(chunk)
     }
     let input
-    try { input = JSON.parse(Buffer.concat(chunks).toString("utf8")) }
+    try {
+        let body = Buffer.concat(chunks)
+        if (sealed) {
+            if (body.length !== 384) return json(response, 400, { result: "invalid" })
+            body = Buffer.from(await webcrypto.subtle.decrypt("RSA-OAEP", keys.privateKey, body))
+        }
+        input = JSON.parse(body.toString("utf8"))
+    }
     catch { return json(response, 400, { result: "invalid" }) }
-    const result = board.act(request.url === "/api/support" ? "support" : "publish", input)
+    const result = board.act(sealed || request.url === "/api/support" ? "support" : "publish", input, { publicTrial })
+    if (sealed) return json(response, result === "invalid" ? 400 : 200, { result })
     return json(response, result === "invalid" ? 400 : 200, { result, ...boardSnapshot() })
 }
 
@@ -162,6 +188,7 @@ const server = createServer((request, response) => {
         response.writeHead(421).end()
         return
     }
+    if (oneClick && request.url === "/demo") return response.writeHead(302, { Location: "/demo/" }).end()
     if (ballotPort && request.url?.startsWith(boothPrefix + "/")) {
         handleBooth(request, response).catch(() => { if (!response.headersSent) response.writeHead(503).end() })
         return

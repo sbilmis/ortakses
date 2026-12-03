@@ -1,5 +1,5 @@
 import { nextMonth, promotionThreshold, withActiveBoard } from "./candidates.mjs"
-import { proposalId, proposals, starterProposals } from "./protocol.mjs"
+import { proposalId, starterProposals } from "./protocol.mjs"
 
 // All callers validate or authorize the action before entering the write transaction.
 export function recordCandidate(db, draft, spend, clock) {
@@ -22,10 +22,10 @@ export function readCatalog(db, starters = starterProposals) {
     return seeds.concat(items).map(item => ({ ...item, stage: item.expiresOn ? "candidate" : "proposal", count: counts.get(item.id) ?? 0 }))
 }
 
-export function recordSupport(db, proposal, spend, clock) {
+export function recordSupport(db, proposal, spend, clock, starters = starterProposals) {
     return withActiveBoard(db, clock, () => {
         // A moderator, expiration, or another support can win while the proof is being verified.
-        const seeded = Object.hasOwn(proposals, proposal)
+        const seeded = starters.some(item => item.id === proposal)
         const row = !seeded && db.prepare("SELECT expires_on FROM member_proposals WHERE id = ?").get(proposal)
         if (!seeded && !row) return "invalid"
         const result = db.prepare("INSERT INTO supports VALUES (?, ?) ON CONFLICT(proposal, nullifier) DO NOTHING")

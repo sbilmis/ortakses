@@ -7,7 +7,15 @@ const seededTitles = {
     "proposal-003": "Uzaktan çalışma imkanı sağlansın."
 }
 let turkish = location.hash !== "#en"
-const directSupport = document.body.dataset.directSupport === "on"
+const sealedSupport = document.body.dataset.directSupport === "sealed"
+const directSupport = sealedSupport || document.body.dataset.directSupport === "on"
+const confirmations = new Set()
+function confirmationKey(proposal) { return "ortakses/confirmed/" + state.boardId + "/" + proposal }
+function hasSupported(proposal) {
+    const key = confirmationKey(proposal)
+    if (confirmations.has(key)) return true
+    try { return localStorage.getItem(key) === "1" } catch { return false }
+}
 let state, round, busy = false, message = "", pollSequence = 0
 const messages = {
     accepted: ["Support recorded.", "Desteğiniz kaydedildi."],
@@ -28,6 +36,7 @@ function render() {
     for (const [el, tr] of translated) el.textContent = choose(el.dataset.en, tr)
     get("language").textContent = choose("Türkçe", "English")
     const booth = get("ballot-link")
+    if (get("demo-tab")) get("demo-tab").hash = turkish ? "" : "en"
     if (booth) booth.hash = turkish ? "" : "en"
     get("language").lang = choose("tr", "en")
     get("status").textContent = message ? choose(...messages[message]) : ""
@@ -52,8 +61,9 @@ function render() {
         if (pending) article.querySelector(".deadline").textContent = choose("Expiry date · ", "Son tarih · ") + item.expiresOn + " (UTC)"
         const button = article.querySelector("button")
         button.dataset.proposal = item.id
-        button.disabled = busy
-        button.textContent = choose("Support", "Destekle")
+        const confirmed = sealedSupport && hasSupported(item.id)
+        button.disabled = busy || confirmed
+        button.textContent = confirmed ? choose("Supported", "Desteklendi") : choose("Support", "Destekle")
         if (!directSupport) button.remove()
         if (pending) candidates.push(article)
         else { proposals.push(article); if (directSupport) ranks.push({ title: titleOf(item), count: item.count }) }
@@ -146,18 +156,30 @@ async function submit(path, scope, payload) {
     let ticket
     try {
         ticket = await votingKey([state.boardId, scope])
-        const response = await fetch("api/" + path, { ...network, method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ...payload, boardId: state.boardId, ticket }) })
+        const sealed = sealedSupport && path === "support"
+        const envelope = JSON.stringify({ ...payload, boardId: state.boardId, ticket })
+        let body = envelope
+        if (sealed) {
+            const key = await crypto.subtle.importKey("jwk", state.publicKey, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"])
+            body = await crypto.subtle.encrypt("RSA-OAEP", key, new TextEncoder().encode(envelope))
+        }
+        const response = await fetch(sealed ? "api/support-sealed" : "api/" + path, { ...network, method: "POST",
+            headers: { "Content-Type": sealed ? "application/octet-stream" : "application/json" }, body })
         const data = await response.json()
         if (!response.ok && data.result !== "invalid") throw new Error()
         message = Object.hasOwn(messages, data.result) ? data.result : "uncertain"
-        if (data.catalog) state = { boardId: data.boardId, catalog: data.catalog }
+        if (data.catalog) state = { boardId: data.boardId, catalog: data.catalog, publicKey: data.publicKey }
+        if (sealed && ["accepted", "duplicate"].includes(message)) {
+            const key = confirmationKey(payload.proposal)
+            confirmations.add(key)
+            try { localStorage.setItem(key, "1") } catch { /* Duplicate protection uses the IndexedDB ticket. */ }
+        }
         if (message === "created") {
             get("proposal-form").reset()
             toggleForm(false)
         }
     } catch { message = ticket ? "uncertain" : "storage" }
-    finally { busy = false; render() }
+    finally { busy = false; render(); if (sealedSupport) await refresh() }
 }
 for (const section of ["proposal-list", "candidate-list"]) get(section).onclick = event => {
     const proposal = event.target.closest("button[data-proposal]")?.dataset.proposal

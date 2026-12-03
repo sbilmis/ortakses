@@ -9,10 +9,10 @@ import { createServer, request } from "node:http"
 import { createInterface } from "node:readline"
 import { DatabaseSync } from "node:sqlite"
 import { openSharedTrial } from "../src/shared-trial.mjs"
-import { randomBytes } from "node:crypto"
+import { randomBytes, webcrypto } from "node:crypto"
 import { starterCandidates } from "../practice/starter-candidates.mjs"
 
-test("public origin uses synthetic seeds, a separate database and only shared board assets", { timeout: 15000 }, async t => {
+test("public origin uses synthetic seeds, a separate database and only shared board assets", { timeout: 30000 }, async t => {
     const root = await mkdtemp(join(tmpdir(), "ortakses-public-test-"))
     t.after(() => rm(root, { recursive: true, force: true }))
     const built = join(root, ".practice-site")
@@ -47,19 +47,23 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
     collector.listen(0, "127.0.0.1")
     await once(collector, "listening")
     t.after(() => collector.close())
-    const child = spawn(process.execPath, ["scripts/serve-practice.mjs", "--public-trial"], {
-        cwd: root, stdio: ["ignore", "pipe", "inherit"],
-        env: { ...process.env, PRACTICE_PUBLIC_HOST: hostname, ORTAKSES_PUBLIC_PORT: "0", ORTAKSES_BALLOT_PORT: String(collector.address().port),
-            ORTAKSES_PUBLIC_DATA_DIR: root, ORTAKSES_DATA_DIR: root }
-    })
-    const closed = once(child, "close")
-    t.after(async () => { child.kill(); await closed })
-    const lines = createInterface({ input: child.stdout })
-    const [line] = await Promise.race([once(lines, "line"), closed.then(() => { throw new Error("Origin stopped before listening") })])
-    const port = Number(line.match(/127\.0\.0\.1:(\d+)/)[1])
+    async function launch(...args) {
+        const child = spawn(process.execPath, ["scripts/serve-practice.mjs", "--public-trial", ...args], {
+            cwd: root, stdio: ["ignore", "pipe", "inherit"],
+            env: { ...process.env, PRACTICE_PUBLIC_HOST: hostname, ORTAKSES_PUBLIC_PORT: "0", ORTAKSES_BALLOT_PORT: String(collector.address().port),
+                ORTAKSES_PUBLIC_DATA_DIR: root, ORTAKSES_DATA_DIR: root }
+        })
+        const closed = once(child, "close")
+        const stop = async () => { child.kill(); await closed }
+        t.after(stop)
+        const lines = createInterface({ input: child.stdout })
+        const [line] = await Promise.race([once(lines, "line"), closed.then(() => { throw new Error("Origin stopped before listening") })])
+        return { stop, port: Number(line.match(/127\.0\.0\.1:(\d+)/)[1]) }
+    }
+    let server = await launch()
     function visit(path, headers = {}, payload) {
         return new Promise((resolve, reject) => {
-            const req = request({ host: "127.0.0.1", port, path, method: payload ? "POST" : "GET",
+            const req = request({ host: "127.0.0.1", port: server.port, path, method: payload ? "POST" : "GET",
                 headers: { Host: hostname, ...headers } }, res => {
                 let body = ""
                 res.setEncoding("utf8")
@@ -68,7 +72,7 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
                 res.on("error", reject)
             })
             req.on("error", reject)
-            req.end(payload && JSON.stringify(payload))
+            req.end(Buffer.isBuffer(payload) ? payload : payload && JSON.stringify(payload))
         })
     }
     assert.equal((await visit("/", { Host: "wrong.example.org" })).status, 421)
@@ -114,4 +118,40 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
     assert.deepEqual(votes.map(response => response.status), [410, 410])
     assert.ok(JSON.parse((await visit("/api/board")).body).catalog.every(item => !Object.hasOwn(item, "count")))
     assert.equal(await readFile(privateDb, "utf8"), "private database must never be opened")
+    await server.stop()
+    await mkdir(join(root, "concept"))
+    for (const name of ["index.html", "board.js", "board.css"]) {
+        await copyFile(new URL("../concept/" + name, import.meta.url), join(root, "concept", name))
+    }
+    server = await launch("--one-click")
+    assert.match((await visit("/")).body, /data-direct-support="sealed"/)
+    assert.match((await visit("/demo/")).body, /Bu panodaki sayılar örnektir/)
+    assert.equal((await visit("/secret-ballot/api/round")).status, 404)
+    const snapshot = async () => JSON.parse((await visit("/api/board")).body)
+    const fresh = await snapshot()
+    assert.notEqual(fresh.boardId, boardId)
+    assert.ok(fresh.catalog.every(item => item.count === 0))
+    const first = { boardId: fresh.boardId, proposal: fresh.catalog[0].id, ticket: vote.ticket }
+    const binary = { Origin: "https://" + hostname, "Content-Type": "application/octet-stream" }
+    async function ciphertext(jwk, input) {
+        const key = await webcrypto.subtle.importKey("jwk", jwk, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"])
+        return Buffer.from(await webcrypto.subtle.encrypt("RSA-OAEP", key, Buffer.from(JSON.stringify(input))))
+    }
+    const support = async (key, input) => JSON.parse((await visit("/api/support-sealed", binary, await ciphertext(key, input))).body).result
+    assert.equal((await visit("/api/support", headers, first)).status, 410)
+    assert.equal((await visit("/api/support-sealed", headers, first)).status, 415)
+    assert.equal((await visit("/api/support-sealed", binary, Buffer.alloc(384))).status, 400)
+    const race = await Promise.all([support(fresh.publicKey, first), support(fresh.publicKey, first)])
+    assert.deepEqual(race.sort(), ["accepted", "duplicate"])
+    assert.equal(await support(fresh.publicKey, { ...first, proposal: "proposal-001" }), "invalid")
+    assert.equal((await snapshot()).catalog[0].count, 1)
+    await server.stop()
+    server = await launch("--one-click")
+    const restored = await snapshot()
+    assert.equal(restored.boardId, fresh.boardId)
+    assert.equal(restored.catalog[0].count, 1)
+    assert.notEqual(restored.publicKey.n, fresh.publicKey.n)
+    assert.equal(await support(fresh.publicKey, first), "invalid")
+    assert.equal(await support(restored.publicKey, first), "duplicate")
+
 })

@@ -37,11 +37,11 @@ export function openSharedTrial(db, examples, clock = () => new Date()) {
     return {
         boardId,
         sweep() { return withActiveBoard(db, clock, (_day, count) => count) },
-        act(action, input) {
+        act(action, input, { publicTrial = false } = {}) {
             const field = action === "support" ? "proposal" : "draft"
             if (!hasKeys(input, ["boardId", "ticket", field]) || input.boardId !== boardId
                 || typeof input.ticket !== "string" || !/^[0-9a-f]{64}$/.test(input.ticket)) return "invalid"
-            if (action === "support" && typeof input.proposal === "string") return recordSupport(db, input.proposal, input.ticket, clock)
+            if (action === "support" && typeof input.proposal === "string") return recordSupport(db, input.proposal, input.ticket, clock, publicTrial ? publicStarters : starterProposals)
             if (action === "publish" && validDraft(input.draft)) return recordCandidate(db, input.draft, input.ticket, clock)
             return "invalid"
         },
