@@ -1,7 +1,7 @@
 import { hasKeys } from "./fields.mjs"
 import { transaction } from "./transaction.mjs"
 
-export const promotionThreshold = 11
+export const promotionThreshold = 10
 const systemClock = () => new Date()
 
 // Clamp a UTC calendar date such as January 31 to the end of the next month.
@@ -12,15 +12,25 @@ export function nextMonth(day) {
     return last.toISOString().slice(0, 10)
 }
 
-export function upgradeBoard(db) {
+export function upgradeBoard(db, clock) {
     const version = () => db.prepare("PRAGMA user_version").get().user_version
-    if (version() === 2) return
-    transaction(db, () => installBoard(db, version()))
+    if (version() === 3) return
+    transaction(db, () => installBoard(db, version(), clock))
 }
 
 // Also called within the first provisioning transaction.
-export function installBoard(db, version) {
-    if (version === 2) return
+export function installBoard(db, version, clock = systemClock) {
+    if (version === 3) return
+    if (version === 2) {
+        // Apply the lower threshold to still-open candidates before the first read or withdrawal.
+        const day = clock().toISOString().slice(0, 10)
+        db.prepare(`
+            UPDATE member_proposals SET expires_on = NULL WHERE expires_on >= ?
+            AND (SELECT count(*) FROM supports WHERE proposal = member_proposals.id) >= ?
+        `).run(day, promotionThreshold)
+        db.exec("PRAGMA user_version = 3")
+        return
+    }
     if (version !== 0 && version !== 1) throw new Error("unsupported database version")
     if (version === 0) db.exec(`
         CREATE TABLE member_proposals (
@@ -34,7 +44,7 @@ export function installBoard(db, version) {
         CREATE TABLE candidate_removals (
             proposal TEXT PRIMARY KEY, reason TEXT NOT NULL, day TEXT NOT NULL
         ) STRICT, WITHOUT ROWID;
-        PRAGMA user_version = 2;
+        PRAGMA user_version = 3;
     `)
 }
 
@@ -64,7 +74,7 @@ export function moderation(db, command, input, clock = systemClock) {
     if (!db.prepare("SELECT name FROM sqlite_schema WHERE name='shared_trial'").get()) {
         db.prepare("SELECT root FROM cohort WHERE singleton = 1").get()
     }
-    upgradeBoard(db)
+    upgradeBoard(db, clock)
     return withActiveBoard(db, clock, (day, expired) => {
         if (command === "sweep") return { expired }
         return removeCandidate(db, input.proposal, input.reason, day) ? "removed" : "unavailable"

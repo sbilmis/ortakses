@@ -35,7 +35,7 @@ test("two trial visitors share counts, and a restart preserves the board, spent 
     board = openSharedTrial(db, examples, clock)
     assert.equal(board.boardId, boardId)
     assert.equal(board.act("support", first), "duplicate")
-    for (let i = 2; i < 11; i++) assert.equal(board.act("support", { ...first, ticket: key() }), "accepted")
+    for (let i = 2; i < 10; i++) assert.equal(board.act("support", { ...first, ticket: key() }), "accepted")
     assert.equal(board.catalog().find(row => row.id === proposal).stage, "proposal")
     const draft = { title: "Shared fixture request", category: "other", description: "" }
     const publication = { boardId, draft, ticket: key() }
@@ -57,4 +57,30 @@ test("open trial refuses a database belonging to a different service", () => {
         assert.throws(() => openSharedTrial(db, []), /dedicated trial/)
         assert.equal(db.prepare("SELECT count(*) AS n FROM sqlite_schema").get().n, 1)
     } finally { db.close() }
+})
+
+test("upgrading a board promotes open candidates at ten and respects the existing deadline", t => {
+    const db = new DatabaseSync(":memory:")
+    t.after(() => db.close())
+    const clock = () => new Date("2027-02-01T12:00:00Z")
+    const { boardId } = openSharedTrial(db, [], clock)
+    db.exec("PRAGMA user_version = 2")
+    const candidate = db.prepare("INSERT INTO member_proposals VALUES (?, ?, '', 'other', ?)")
+    const support = db.prepare("INSERT INTO supports VALUES (?, ?)")
+    for (const [id, deadline, count] of [["qualified", "2027-02-01", 10], ["pending", "2027-02-02", 9], ["expired", "2027-01-31", 10]]) {
+        candidate.run(id, id, deadline)
+        for (let i = 0; i < count; i++) support.run(id, key())
+    }
+    for (let restart = 0; restart < 2; restart++) {
+        const board = openSharedTrial(db, [], clock)
+        assert.equal(board.boardId, boardId)
+        const rows = board.catalog()
+        const qualified = rows.find(item => item.id === "qualified")
+        assert.equal(qualified.stage, "proposal")
+        assert.equal(qualified.count, 10)
+        const pending = rows.find(item => item.id === "pending")
+        assert.equal(pending.stage, "candidate")
+        assert.equal(pending.count, 9)
+        assert.ok(!rows.some(item => item.id === "expired"))
+    }
 })

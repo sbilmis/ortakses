@@ -43,7 +43,7 @@ export async function participation(db, command, input, clock = () => new Date()
     }
     if (!["list", "decisions", "publish", "submit"].includes(command)) return "invalid"
     const { root } = db.prepare("SELECT root FROM cohort WHERE singleton = 1").get()
-    upgradeBoard(db)
+    upgradeBoard(db, clock)
     if (command === "publish") return publish(db, root, input, clock)
     if (command === "list" || command === "decisions") {
         if (!hasKeys(input, [])) return "invalid"

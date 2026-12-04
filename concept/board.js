@@ -24,7 +24,7 @@ function attach(item) {
         renderRow(row)
         if (!row.supported) {
             announce("Desteğiniz örnek panodan geri alındı.", "Your support was withdrawn from the demo board.")
-        } else if (item.parentElement === get("candidates") && row.total >= 11) {
+        } else if (item.parentElement === get("candidates") && row.total >= 10) {
             get("proposals").append(item)
             announce("Talep örnek panoda Öneriler bölümüne taşındı.", "The request moved to Proposals on your demo board.")
         } else announce("Desteğiniz örnek panoya eklendi.", "Your support was added to your demo board.")

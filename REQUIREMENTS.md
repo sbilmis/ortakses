@@ -15,7 +15,7 @@
 | P9 | Keep cryptographic secrets on device | Real identity and proving live in the local client. Neither service receives the private secret. Future backup, client software and device storage need review. |
 | P10 | Self-hosting, independent review, no blockchain dependency | Local source, lock, artifact pins, license, design decisions and tests provided. A fresh installer needs public dependencies and artifacts or an offline copy. Full provenance, deployment and independent review remain open. |
 | P11 | Confidential ops and trustworthy outcomes | Privacy inventory, trust assumptions and review gates documented. Production requires minimal observable data, privacy-safe publication, independent tally checks and tested rollback protection. |
-| P12 | Screen candidates before setting the agenda | Eleven verified supporters promote a candidate. Pending candidates expire after one calendar month. A separate local operator command can remove a pending candidate under a fixed reason code. Tests cover retention of support on promotion, deletion, replay and migration. |
+| P12 | Screen candidates before setting the agenda | Ten verified supporters promote a candidate. Pending candidates expire after one calendar month. A separate local operator command can remove a pending candidate under a fixed reason code. Tests cover retention of support on promotion, deletion, replay and migration. |
 
 ## Product requirements for the MVP and beyond
 

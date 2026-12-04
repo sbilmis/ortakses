@@ -131,6 +131,10 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
     const fresh = await snapshot()
     assert.notEqual(fresh.boardId, boardId)
     assert.ok(fresh.catalog.every(item => item.count === 0))
+    const rights = fresh.catalog.find(item => item.id === "proposal-equal-worker-rights")
+    assert.equal(rights.stage, "proposal")
+    assert.equal(rights.category, "working-conditions")
+    assert.equal(rights.titleTr, "Taşeron işçiler ile kadrolu işçilerin hakları eşitlensin.")
     const first = { boardId: fresh.boardId, proposal: fresh.catalog[0].id, ticket: vote.ticket }
     const binary = { Origin: "https://" + hostname, "Content-Type": "application/octet-stream" }
     async function ciphertext(jwk, input) {
@@ -141,6 +145,9 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
     assert.equal((await visit("/api/support", headers, first)).status, 410)
     assert.equal((await visit("/api/support-sealed", headers, first)).status, 415)
     assert.equal((await visit("/api/support-sealed", binary, Buffer.alloc(384))).status, 400)
+    const rightsVote = { ...first, proposal: rights.id }
+    assert.equal(await support(fresh.publicKey, rightsVote), "accepted")
+    assert.equal(await support(fresh.publicKey, { ...rightsVote, intent: "withdraw", revision: 1 }), "withdrawn")
     const race = await Promise.all([support(fresh.publicKey, first), support(fresh.publicKey, first)])
     assert.deepEqual(race.sort(), ["accepted", "duplicate"])
     assert.equal(await support(fresh.publicKey, { ...first, proposal: "proposal-001" }), "invalid")
@@ -170,14 +177,14 @@ test("public origin uses synthetic seeds, a separate database and only shared bo
     assert.equal((await snapshot()).catalog[0].count, 1)
 
     const candidateId = afterUndo.catalog.find(item => item.stage === "candidate").id
-    const eleventh = { ...first, proposal: candidateId }
-    for (let i = 0; i < 10; i++) {
-        assert.equal(await support(afterUndo.publicKey, { ...eleventh, ticket: randomBytes(32).toString("hex") }), "accepted")
+    const tenth = { ...first, proposal: candidateId }
+    for (let i = 0; i < 9; i++) {
+        assert.equal(await support(afterUndo.publicKey, { ...tenth, ticket: randomBytes(32).toString("hex") }), "accepted")
     }
-    assert.equal(await support(afterUndo.publicKey, eleventh), "accepted")
-    assert.equal(await support(afterUndo.publicKey, { ...eleventh, intent: "withdraw", revision: 1 }), "withdrawn")
+    assert.equal(await support(afterUndo.publicKey, tenth), "accepted")
+    assert.equal(await support(afterUndo.publicKey, { ...tenth, intent: "withdraw", revision: 1 }), "withdrawn")
     const promoted = (await snapshot()).catalog.find(item => item.id === candidateId)
-    assert.equal(promoted.count, 10)
+    assert.equal(promoted.count, 9)
     assert.equal(promoted.stage, "proposal")
 
 })

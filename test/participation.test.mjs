@@ -233,26 +233,26 @@ describe("single frozen synthetic cohort", () => {
         assert.equal((await lookup()).count, 1)
     })
 
-    it("promotes at eleven distinct supporters atomically and preserves every spent vote", async () => {
+    it("promotes at ten distinct supporters atomically and preserves every spent vote", async () => {
         const draft = { title: "A shared reading room", category: "resources", description: "" }
         const id = proposalId(draft)
         const list = async () => (await call("participation", "list", voterDb)).find(row => row.id === id)
         const publish = await propose(f.identities[0], f.snapshot, f.snapshot.root, draft)
         assert.equal(await call("participation", "publish", voterDb, publish), "created")
         const proofFor = member => support(member, f.snapshot, f.snapshot.root, id, draft)
-        for (const member of f.identities.slice(0, 10)) assert.equal(await submit(await proofFor(member)), "accepted")
+        for (const member of f.identities.slice(0, 9)) assert.equal(await submit(await proofFor(member)), "accepted")
         assert.equal((await list()).stage, "candidate")
-        assert.equal((await list()).count, 10)
-        const eleventh = await proofFor(f.identities[10])
-        assert.deepEqual((await Promise.all([submit(eleventh), submit(eleventh)])).sort(), ["accepted", "duplicate"])
-        assert.deepEqual(await list(), { id, ...draft, expiresOn: null, stage: "proposal", count: 11 })
+        assert.equal((await list()).count, 9)
+        const tenth = await proofFor(f.identities[9])
+        assert.deepEqual((await Promise.all([submit(tenth), submit(tenth)])).sort(), ["accepted", "duplicate"])
+        assert.deepEqual(await list(), { id, ...draft, expiresOn: null, stage: "proposal", count: 10 })
         assert.equal(await submit(await proofFor(f.identities[0])), "duplicate")
         assert.equal(await call("moderation", "remove", voterDb, { proposal: id, reason: "spam" }), "unavailable")
-        assert.equal(await submit(await proofFor(f.identities[11])), "accepted")
+        assert.equal(await submit(await proofFor(f.identities[10])), "accepted")
         const db = new DatabaseSync(voterDb)
         try {
             const catalog = await participation(db, "list", {}, () => new Date("2100-01-01T00:00:00Z"))
-            assert.equal(catalog.find(row => row.id === id).count, 12)
+            assert.equal(catalog.find(row => row.id === id).count, 11)
         } finally { db.close() }
     })
 
@@ -272,14 +272,14 @@ describe("single frozen synthetic cohort", () => {
             assert.equal((await run("list")).find(row => row.id === id).expiresOn, "2028-02-29")
             now = "2028-02-29T23:59:59Z"
             assert.equal(await run("submit", vote), "accepted")
-            for (const member of f.identities.slice(1, 10)) {
+            for (const member of f.identities.slice(1, 9)) {
                 const endorsement = await support(member, f.snapshot, f.snapshot.root, id, draft)
                 assert.equal(await run("submit", endorsement), "accepted")
             }
-            assert.equal((await run("list")).find(row => row.id === id).count, 10)
-            const eleventh = await support(f.identities[10], f.snapshot, f.snapshot.root, id, draft)
+            assert.equal((await run("list")).find(row => row.id === id).count, 9)
+            const tenth = await support(f.identities[9], f.snapshot, f.snapshot.root, id, draft)
             now = "2028-03-01T00:00:00Z"
-            assert.equal(await run("submit", eleventh), "invalid")
+            assert.equal(await run("submit", tenth), "invalid")
             assert.equal((await run("list")).length, starterProposals.length)
             assert.equal(db.prepare("SELECT count(*) AS n FROM supports").get().n, 0)
             assert.equal(await run("publish", request), "closed")

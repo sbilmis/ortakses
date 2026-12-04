@@ -20,7 +20,7 @@ Self-hosters can run a separate encrypted approval round with the included `secr
 
 ## Try it in a browser
 
-Open the board link to see the current proposals, candidates and their support counts. Click **Support**, reload, then open the same link from another browser profile. Both see the same count. A second support from the original profile is a duplicate. Candidates become proposals at eleven supporters. This open trial uses one action key per proposal in the browser profile. Clearing site data or using a new profile allows another vote. Use fictional requests.
+Open the board link to see the current proposals, candidates and their support counts. Click **Support**, reload, then open the same link from another browser profile. Both see the same count. A second support from the original profile is a duplicate. Candidates become proposals at ten supporters. This open trial uses one action key per proposal in the browser profile. Clearing site data or using a new profile allows another vote. Use fictional requests.
 
 For the isolated cryptographic rehearsal open `/practice.html`. Its twelve synthetic identities, simulation controls and votes stay inside that tab. [Test cases](docs/practice.md) · [Shared trial design](docs/adr/0008-shared-open-trial.md)
 
@@ -63,7 +63,7 @@ Every run generates fresh client secrets and isolated temporary databases. Norma
 
 ## What the tests establish
 
-The tests exercise real Semaphore proofs, both service executables and SQLite. They cover enrollment tickets, concurrent first registration, one key per subject, two independently generated proofs racing on one proposal, support for a second proposal, independent members, replay after restart, invalid and unauthorized proofs, same-secret recovery, refused re-enrollment, schema inspection, the eleventh support, calendar expiry, moderator decisions and retained duplicate protection. Key bytes used for proving are checked against pinned digests. See the [executable tests](test/participation.test.mjs) and [project requirements](REQUIREMENTS.md).
+The tests exercise real Semaphore proofs, both service executables and SQLite. They cover enrollment tickets, concurrent first registration, one key per subject, two independently generated proofs racing on one proposal, support for a second proposal, independent members, replay after restart, invalid and unauthorized proofs, same-secret recovery, refused re-enrollment, schema inspection, the tenth support, calendar expiry, moderator decisions and retained duplicate protection. Key bytes used for proving are checked against pinned digests. See the [executable tests](test/participation.test.mjs) and [project requirements](REQUIREMENTS.md).
 
 B stores the approved root, public board content, publication spends, proposal-scoped support records and limited candidate decision records. A holds the synthetic subject-to-commitment mapping. The protocol aims to hide which member generated a proof within the common group. Unequal nullifiers in a test do not prove unlinkability. Endpoints, collusion, proposal content, traffic and timing can identify an employee. A privileged writer can alter the PoC's totals. The threat model explains where each guarantee ends. [Threat model](THREAT_MODEL.md)
 

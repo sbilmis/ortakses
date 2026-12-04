@@ -60,7 +60,7 @@ function render() {
         article.querySelector(".reason").textContent = item.description
         if (directSupport) {
             article.querySelector(".count b").textContent = item.count
-            article.querySelector(".unit").textContent = pending ? choose("of 11 supporters", "/ 11 destek") : choose("recorded support", "kayıtlı destek")
+            article.querySelector(".unit").textContent = pending ? choose("of 10 supporters", "/ 10 destek") : choose("recorded support", "kayıtlı destek")
         } else {
             article.querySelector(".count").remove()
         }

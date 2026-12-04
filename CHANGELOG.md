@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased · 2026-12-03
+## Unreleased · 2026-12-04
+
+- Candidates now move to Proposals on the tenth support. On upgrade, active candidates already at ten qualify immediately. Added a proposal on equal rights for subcontracted and permanent workers to the live trial and demo.
 
 - Added same-browser support withdrawal and re-support on the live board and Demo tab. A promoted proposal keeps its status after withdrawal.
 

@@ -30,9 +30,9 @@ const msg = {
     invalidContent: ["Check the title, category and reason, then try again.", "Başlığı, kategoriyi ve gerekçeyi kontrol edip yeniden deneyin."],
     invalidPublication: ["The publication proof was rejected.", "Öneri ekleme ispatı reddedildi."],
     closed: ["This candidate has already been removed this round.", "Bu aday talep bu turda kaldırılmış."],
-    simulating: ["Generating proofs for ten other practice members…", "Diğer on örnek üye için ispat üretiliyor…"],
+    simulating: ["Generating proofs for nine other practice members…", "Diğer dokuz örnek üye için ispat üretiliyor…"],
     simulated: ["Additional practice supports recorded", "Kaydedilen ek deneme desteği"],
-    promoted: ["11 distinct members supported this candidate. It is now in Proposals.", "Bu talebi 11 farklı üye destekledi. Artık Öneriler bölümünde."],
+    promoted: ["10 distinct members supported this candidate. It is now in Proposals.", "Bu talebi 10 farklı üye destekledi. Artık Öneriler bölümünde."],
     advanced: ["The candidate expired and its text and supports were removed.", "Aday talebin süresi doldu. Metni ve destekleri silindi."],
     unavailable: ["This candidate is no longer available.", "Bu aday talep artık listede değil."],
     error: ["Practice could not finish. Restart the round to retry.", "Deneme tamamlanamadı. Yeniden başlatıp tekrar deneyin."]
@@ -113,7 +113,7 @@ function draw() {
             card.button.textContent = turkish ? "Destekle" : "Support"
             const pending = card.stage === "candidate"
             const unit = card.article.querySelector(".unit")
-            unit.textContent = pending ? (turkish ? "/ 11 destek" : "of 11 supporters") : (turkish ? "kayıtlı destek" : "recorded support")
+            unit.textContent = pending ? (turkish ? "/ 10 destek" : "of 10 supporters") : (turkish ? "kayıtlı destek" : "recorded support")
             const deadline = card.article.querySelector(".deadline")
             deadline.hidden = !pending || !card.expiresOn
             const simulation = card.article.querySelector(".simulation")
@@ -124,7 +124,7 @@ function draw() {
                 deadline.textContent = turkish ? "Son destek günü " + day + " (UTC)" : "Last day to support · " + day + " (UTC)"
                 simulation.querySelector("summary").textContent = turkish ? "Deneme kontrolleri" : "Practice controls"
                 const batch = simulation.querySelector('[data-action="simulate"]')
-                batch.textContent = turkish ? "Diğer 10 üyeyle destekle" : "Simulate 10 other supporters"
+                batch.textContent = turkish ? "Diğer 9 üyeyle destekle" : "Simulate 9 other supporters"
                 batch.disabled = disabled
                 const advance = simulation.querySelector('[data-action="advance"]')
                 advance.textContent = turkish ? "Son destek gününü geç" : "Jump past the deadline"

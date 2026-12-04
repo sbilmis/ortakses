@@ -8,14 +8,18 @@ import { transaction } from "./transaction.mjs"
 const publicStarters = [
     { id: "proposal-vegetarian-meal", title: "Offer a vegetarian option in the cafeteria.",
         titleTr: "Yemekhanede vejetaryen seçeneği sunulsun.", category: "welfare" },
-    ...starterProposals.filter(item => item.id !== "proposal-001")
+    ...starterProposals.filter(item => item.id !== "proposal-001"),
+    { id: "proposal-equal-worker-rights", title: "Give subcontracted workers the same rights as permanent employees.",
+        titleTr: "Taşeron işçiler ile kadrolu işçilerin hakları eşitlensin.", category: "working-conditions" }
 ]
 
 export function openSharedTrial(db, examples, clock = () => new Date()) {
     db.exec("PRAGMA busy_timeout = 5000")
     transaction(db, () => {
         if (db.prepare("SELECT name FROM sqlite_schema WHERE name='shared_trial'").get()) {
-            if (db.prepare("PRAGMA user_version").get().user_version !== 2) throw new Error("Unsupported trial schema")
+            const version = db.prepare("PRAGMA user_version").get().user_version
+            if (version !== 2 && version !== 3) throw new Error("Unsupported trial schema")
+            installBoard(db, version, clock)
             return
         }
         if (db.prepare("SELECT name FROM sqlite_schema LIMIT 1").get()) throw new Error("Expected a dedicated trial database")

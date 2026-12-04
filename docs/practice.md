@@ -26,10 +26,10 @@ After the first accepted support, **Support by proposal** plots the counts from 
 
 ## Test a candidate
 
-1. Choose **Start practice**, then **Add a candidate**. Enter “Shared desk lamps”, select **Infrastructure and resources**, and choose **Add anonymously**. The card shows zero of eleven supporters in **Candidates**. Each member has one submission slot per round.
-2. Expand **Practice controls** on the card. Choose **Simulate 10 other supporters**. Ten other enrolled synthetic identities each generate a proof. The card stays in Candidates at ten. Repeating the simulation adds zero.
-3. Choose **Support**. Your own endorsement is the eleventh. Find the card under **Proposals** and in the chart at eleven. Choose **Support** again and the count stays at eleven.
-4. Reload, start a fresh round, and add a fictional candidate. You can again simulate ten supporters. Choose **Jump past the deadline** under its practice controls. The candidate and its supports disappear. Automatic expiry requires no moderator.
+1. Choose **Start practice**, then **Add a candidate**. Enter “Shared desk lamps”, select **Infrastructure and resources**, and choose **Add anonymously**. The card shows zero of ten supporters in **Candidates**. Each member has one submission slot per round.
+2. Expand **Practice controls** on the card. Choose **Simulate 9 other supporters**. Nine other enrolled synthetic identities each generate a proof. The card stays in Candidates at nine. Repeating the simulation adds zero.
+3. Choose **Support**. Your own endorsement is the tenth. Find the card under **Proposals** and in the chart at ten. Choose **Support** again and the count stays at ten.
+4. Reload, start a fresh round, and add a fictional candidate. You can again simulate nine supporters. Choose **Jump past the deadline** under its practice controls. The candidate and its supports disappear. Automatic expiry requires no moderator.
 
 The last eligible date is shown in UTC, one calendar month after submission. The candidate remains eligible throughout that day. Two other synthetic members submit the starter candidates using regular publication proofs. Each starts with zero support and the tester retains a submission slot. Each browser tab has its own twelve synthetic identities. These practice controls operate entirely on this disposable board.
 

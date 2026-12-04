@@ -4,6 +4,7 @@ import { randomBytes, sha256 } from "ethers/crypto"
 import { Group } from "@semaphore-protocol/group"
 import { Identity } from "@semaphore-protocol/identity"
 import { pins } from "../src/artifact-pins.mjs"
+import { promotionThreshold } from "../src/candidates.mjs"
 import { eligibility } from "../src/eligibility.mjs"
 import { participation } from "../src/participation.mjs"
 import { provePublication, proveSupport } from "../src/prove-support.mjs"
@@ -83,7 +84,7 @@ async function act(action, proposal, draft) {
     if (action === "support") return { proposal, ...await vote(members[0], snapshot, proposal, draft) }
     if (action === "simulate") {
         let accepted = 0
-        for (const member of members.slice(1, 11)) {
+        for (const member of members.slice(1, promotionThreshold)) {
             const { result } = await vote(member, snapshot, proposal, draft)
             if (result === "accepted") accepted++
         }

@@ -60,7 +60,7 @@ Who independently vouches for the public cohort and enforces one subject per per
 
 The isolated page at `/practice.html` reuses the CLI eligibility, proof construction and participation handlers. sql.js implements the SQLite interface against separate in-memory databases in a browser worker. The helper acting as a fixture registrar runs in that worker and uses random tickets. The browser obtains, checks and uses the local proving artifacts. That rehearsal processes participation inside its worker. Reloading discards the entire electorate and tally. [Test procedure](docs/practice.md)
 
-New submissions enter Candidates. An eleventh distinct verified supporter promotes the row in the same write transaction. A pending row expires after its last eligible UTC day or can be removed by a moderator using B’s local operator command. [Candidate lifecycle and schema migration](docs/adr/0006-candidate-review.md)
+New submissions enter Candidates. The tenth distinct verified supporter promotes the row in the same write transaction. A pending row expires after its last eligible UTC day or can be removed by a moderator using B’s local operator command. [Candidate lifecycle](docs/adr/0006-candidate-review.md) · [Ten-support threshold and migration](docs/adr/0016-ten-supports.md)
 
 For a shared board, provision one installation per institution with independently controlled enrollment and participation services. The checked-in Compose file packages the open trial with a persistent volume and includes the isolated browser rehearsal. [Installation boundaries and pilot acceptance](docs/adr/0007-institution-deployment.md)
 
